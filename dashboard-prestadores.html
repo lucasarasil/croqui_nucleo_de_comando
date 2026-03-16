@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Torre de Controle - Prestadores - Mottu</title>
+    <link rel="stylesheet" href="design-system/colors.css">
+    <link rel="stylesheet" href="design-system/typography.css">
+    <link rel="stylesheet" href="design-system/layout.css">
+    <link rel="stylesheet" href="design-system/components.css">
+    <style>
+        body {
+            background-color: var(--sys-color-background);
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--spacing-xl);
+            padding-bottom: var(--spacing-lg);
+            border-bottom: 2px solid var(--sys-color-outlined-two);
+        }
+
+        .update-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--spacing-xs);
+            font-size: 12px;
+            color: var(--sys-color-content-secondary);
+            margin-left: var(--spacing-md);
+        }
+
+        .update-indicator.active {
+            color: var(--ref-color-primary-700);
+        }
+
+        .section {
+            margin-bottom: var(--spacing-2xl);
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: var(--spacing-md);
+            color: var(--sys-color-content-primary);
+        }
+
+        .ranking-list {
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-xs);
+        }
+
+        .ranking-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: var(--spacing-sm) var(--spacing-md);
+            background-color: var(--sys-color-background);
+            border: 1px solid var(--sys-color-outlined-two);
+            border-radius: var(--border-radius-md);
+        }
+
+        .ranking-position {
+            font-weight: 600;
+            color: var(--sys-color-content-secondary);
+            min-width: 30px;
+        }
+
+        .ranking-name {
+            flex: 1;
+            margin-left: var(--spacing-md);
+        }
+
+        .ranking-metric {
+            font-weight: 600;
+            color: var(--ref-color-primary-700);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="dashboard-header">
+            <div>
+                <h1 class="headline-large">Torre de Controle - Prestadores</h1>
+                <p class="body-medium" style="color: var(--sys-color-content-secondary); margin-top: var(--spacing-xs);">
+                    Monitoramento em tempo real da operação de campo
+                </p>
+                <div class="update-indicator" id="update-indicator">
+                    <span>●</span>
+                    <span id="update-time">Atualizado agora</span>
+                </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: var(--spacing-md);">
+                <!-- Sininho de Notificações -->
+                <div style="position: relative;">
+                    <button id="btn-notificacoes" onclick="toggleAlertas()" style="background: none; border: none; font-size: 24px; cursor: pointer; padding: var(--spacing-sm); position: relative;">
+                        🔔
+                        <span id="alert-badge" style="position: absolute; top: 0; right: 0; background: var(--ref-color-erro-500); color: white; border-radius: 50%; width: 18px; height: 18px; font-size: 11px; display: flex; align-items: center; justify-content: center; font-weight: 600;">0</span>
+                    </button>
+            </div>
+            <a href="index.html" class="btn btn-secondary">Voltar</a>
+            </div>
+        </div>
+
+        <!-- KPIs de Resumo -->
+        <div class="kpi-grid" id="kpi-summary">
+            <!-- Preenchido via JavaScript -->
+        </div>
+
+        <!-- Filtros Rápidos (fora das tabs para funcionar sempre) -->
+        <div class="filter-bar">
+            <div class="filter-group">
+                <label>Cluster:</label>
+                <select id="filtro-cluster" class="search-input" style="min-width: 180px;">
+                    <option value="">Todos</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Supervisor:</label>
+                <select id="filtro-supervisor" class="search-input" style="min-width: 180px;">
+                    <option value="">Todos</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Cidade/Base:</label>
+                <select id="filtro-cidade" class="search-input" style="min-width: 200px;">
+                    <option value="">Todas</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Modal:</label>
+                <div class="filter-toggle">
+                    <button class="filter-toggle-btn" data-filter="modal" data-value="">Todos</button>
+                    <button class="filter-toggle-btn" data-filter="modal" data-value="moto">Moto</button>
+                    <button class="filter-toggle-btn" data-filter="modal" data-value="carro">Carro</button>
+                </div>
+            </div>
+            <div class="filter-group" style="margin-left: auto;">
+                <input type="text" id="search-nome" class="search-input" placeholder="Buscar por nome...">
+            </div>
+        </div>
+
+        <!-- Alertas Automatizados (oculto por padrão) -->
+        <div class="alert-panel" id="alert-panel" style="display: none;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--spacing-md);">
+                <h3 class="section-title" style="margin: 0;">Alertas Automatizados</h3>
+                <button onclick="toggleAlertas()" style="background: none; border: none; font-size: 20px; cursor: pointer; padding: var(--spacing-xs);">✕</button>
+            </div>
+            <div id="alert-list">
+                <!-- Preenchido via JavaScript -->
+            </div>
+        </div>
+
+        <!-- Tabs Container -->
+        <div class="tabs-container">
+            <div class="tabs-header">
+                <button class="tab-button active" data-tab="visao-geral" onclick="trocarAba('visao-geral')">
+                    Visão Geral
+                </button>
+                <button class="tab-button" data-tab="presenca" onclick="trocarAba('presenca')">
+                    Presença & Pontualidade
+                </button>
+                <button class="tab-button" data-tab="metricas" onclick="trocarAba('metricas')">
+                    Métricas & Rankings
+                </button>
+            </div>
+
+            <!-- Aba 1: Visão Geral -->
+            <div id="tab-visao-geral" class="tab-content active">
+        <div class="section">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--spacing-md);">
+                <h2 class="section-title">Prestadores</h2>
+            <div style="font-size: 14px; color: var(--sys-color-content-secondary);">
+                    <span id="total-prestadores-filtrados">0</span> de <span id="total-prestadores">0</span> prestadores
+                </div>
+            </div>
+            <div style="overflow-x: auto;">
+                <table class="table" id="prestadores-table">
+                            <thead>
+                                <tr>
+                                    <th data-sort="nome">Nome / Filial</th>
+                                    <th data-sort="presenca">Presença</th>
+                                    <th data-sort="jornada">Jornada</th>
+                                    <th data-sort="produtividade">Produtividade</th>
+                                    <th>Ações</th>
+                                </tr>
+                            </thead>
+                    <tbody id="prestadores-tbody">
+                        <!-- Preenchido via JavaScript -->
+                    </tbody>
+                </table>
+                    </div>
+            </div>
+        </div>
+
+            <!-- Aba 2: Presença & Pontualidade -->
+            <div id="tab-presenca" class="tab-content">
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--spacing-xl);">
+            <!-- Presença & Pontualidade -->
+            <div class="section">
+                <h3 class="section-title">Presença & Pontualidade</h3>
+                <div id="presenca-details">
+                    <!-- Preenchido via JavaScript -->
+                </div>
+            </div>
+
+            <!-- Jornada de Trabalho -->
+            <div class="section">
+                <h3 class="section-title">Jornada de Trabalho</h3>
+                <div id="jornada-visualization">
+                    <!-- Preenchido via JavaScript -->
+                </div>
+            </div>
+
+            <!-- Em Almoço -->
+            <div class="section">
+                <h3 class="section-title">Em Almoço</h3>
+                <div id="almoco-list">
+                    <!-- Preenchido via JavaScript -->
+                </div>
+            </div>
+
+            <!-- Faltas -->
+            <div class="section">
+                <h3 class="section-title">Faltas</h3>
+                <div id="faltas-list">
+                    <!-- Preenchido via JavaScript -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Aba 3: Métricas & Rankings -->
+            <div id="tab-metricas" class="tab-content">
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--spacing-xl);">
+            <!-- Ranking de Produtividade -->
+            <div class="section">
+                <h3 class="section-title">Ranking de Produtividade</h3>
+                <div class="ranking-list" id="produtividade-ranking">
+                    <!-- Preenchido via JavaScript -->
+                </div>
+            </div>
+
+            <!-- Capacidade vs Demanda -->
+            <div class="section">
+                <h3 class="section-title">Capacidade vs Demanda</h3>
+                <div id="capacidade-dashboard">
+                    <!-- Preenchido via JavaScript -->
+                </div>
+            </div>
+
+            <!-- Serviços Concluídos (Ranking) -->
+            <div class="section" style="grid-column: 1 / -1;">
+                <h3 class="section-title">Serviços Concluídos (Ranking)</h3>
+                <div class="ranking-list" id="servicos-concluidos-ranking">
+                    <!-- Preenchido via JavaScript -->
+                </div>
+            </div>
+
+            <!-- Sinais de Ociosidade -->
+            <div class="section" style="grid-column: 1 / -1;">
+                <h3 class="section-title">Sinais de Ociosidade (> 20min sem serviço em deslocamento)</h3>
+                <div id="ociosidade-list">
+                    <!-- Preenchido via JavaScript -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Detalhamento -->
+    <div class="modal-overlay" id="modal-overlay" style="display: none;">
+        <div class="modal" style="max-width: 800px;">
+            <div class="modal-header">
+                <h2 class="headline-medium" id="modal-title">Detalhes do Prestador</h2>
+                <button class="modal-close" onclick="fecharModal()">×</button>
+            </div>
+            <div id="modal-content">
+                <!-- Preenchido via JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <script src="assets/data.js" onerror="fetch('http://127.0.0.1:7242/ingest/3ac7d610-ed9d-4838-8c88-e39c5d1bbd98',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'dashboard-prestadores.html:288',message:'ERRO ao carregar data.js',data:{error:'Script load failed'},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'A'})}).catch(()=>{});"></script>
+    <script>
+        // #region agent log
+        fetch('http://127.0.0.1:7242/ingest/3ac7d610-ed9d-4838-8c88-e39c5d1bbd98',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'dashboard-prestadores.html:289',message:'Script inline iniciando, verificando se data.js carregou',data:{typeofMockData:typeof mockData,typeofWindowMockData:typeof window.mockData,readyState:document.readyState},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'D'})}).catch(()=>{});
+        // #endregion
+        // Verificar se há erros no carregamento
+        window.addEventListener('error', function(e) {
+            // #region agent log
+            fetch('http://127.0.0.1:7242/ingest/3ac7d610-ed9d-4838-8c88-e39c5d1bbd98',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'dashboard-prestadores.html:293',message:'Erro global capturado',data:{errorMessage:e.message,errorFilename:e.filename,errorLineno:e.lineno},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
+            // #endregion
+            var tbody = document.getElementById('prestadores-tbody');
+            if (tbody) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: var(--spacing-xl); color: var(--ref-color-erro-700);">Erro ao carregar: ' + e.message + '</td></tr>';
+            }
+        });
+        // Estado global
+        let prestadoresFiltrados = [];
+        let sortColumn = null;
+        let sortDirection = 'asc';
+        let filtros = {
+            cluster: '',
+            supervisor: '',
+            cidade: '',
+            modal: '',
+            busca: ''
+        };
+
+        // Calcular Score de Risco
+        function calcularScoreRisco(prestador) {
+            let score = 0;
+            
+            // Atraso (25%)
+            if (prestador.minutosAtraso > 0) {
+                score += Math.min(25, (prestador.minutosAtraso / 60) * 25);
+            }
+            
+            // Produtividade (25%)
+            const produtividadeEsperada = prestador.metaEsperada || 3.0;
+            if (prestador.servicosPorHora < produtividadeEsperada * 0.7) {
+                score += 25;
+            } else if (prestador.servicosPorHora < produtividadeEsperada * 0.9) {
+                score += 15;
+            }
+            
+            // Taxa de insucesso (20%)
+            if (prestador.taxaSucesso < 70) {
+                score += 20;
+            } else if (prestador.taxaSucesso < 85) {
+                score += 10;
+            }
+            
+            // Tempo médio por serviço (15%)
+            const tempoMedioServico = prestador.horasTrabalhadas > 0 
+                ? prestador.horasTrabalhadas / (prestador.servicosConcluidos || 1)
+                : 0;
+            if (tempoMedioServico > 2) {
+                score += 15;
+            } else if (tempoMedioServico > 1.5) {
+                score += 8;
+            }
+            
+            // Ociosidade (15%)
+            if (prestador.tempoOcioso > prestador.tempoOciosoEsperado * 2) {
+                score += 15;
+            } else if (prestador.tempoOcioso > prestador.tempoOciosoEsperado * 1.5) {
+                score += 8;
+            }
+            
+            // Penalidades adicionais
+            if (!prestador.online) score += 20;
+            if (prestador.naoLogado) score += 30;
+            if (prestador.ocorrenciasDesconexao > 3) score += 10;
+            
+            return Math.min(100, Math.round(score));
+        }
+
+        // Obter classe de risco
+        function obterClasseRisco(score) {
+            if (score >= 70) return 'critical';
+            if (score >= 50) return 'high';
+            if (score >= 30) return 'medium';
+            return 'low';
+        }
+
+        // Calcular KPIs de Resumo
+        function calcularKPIs() {
+            const ativos = mockData.prestadores.filter(p => p.online).length;
+            const ociosos = mockData.prestadores.filter(p => p.tempoOcioso > p.tempoOciosoEsperado * 1.5 && p.online).length;
+            const emDeslocamento = mockData.prestadores.filter(p => 
+                p.online && (p.status === 'em-rota' || (p.servicoAtualId && p.servicoAtualStatus === 'em-deslocamento'))
+            ).length;
+            const emAtendimento = mockData.prestadores.filter(p => 
+                p.online && (p.status === 'em-atendimento' || (p.servicoAtualId && ['no-local', 'aguardando', 'finalizando'].includes(p.servicoAtualStatus)))
+            ).length;
+            const atrasados = mockData.prestadores.filter(p => p.minutosAtraso > 0 && p.online).length;
+            const minutosAtrasoMedio = atrasados > 0 
+                ? Math.round(mockData.prestadores.filter(p => p.minutosAtraso > 0 && p.online)
+                    .reduce((sum, p) => sum + p.minutosAtraso, 0) / atrasados)
+                : 0;
+            const naoLogados = mockData.prestadores.filter(p => p.naoLogado).length;
+
+            return {
+                ativos,
+                ociosos,
+                emDeslocamento,
+                emAtendimento,
+                atrasados,
+                minutosAtrasoMedio,
+                naoLogados
+            };
+        }
+
+        // Renderizar KPIs
+        function renderizarKPIs() {
+            const kpis = calcularKPIs();
+            const container = document.getElementById('kpi-summary');
+            
+            container.innerHTML = `
+                <div class="kpi-card-compact">
+                    <div class="kpi-value">${kpis.ativos}</div>
+                    <div class="kpi-label">Ativos Agora</div>
+                </div>
+                <div class="kpi-card-compact ${kpis.atrasados > 0 ? 'warning' : ''}">
+                    <div class="kpi-value" style="color: ${kpis.atrasados > 0 ? 'var(--ref-color-attention-700)' : 'inherit'};">${kpis.atrasados}</div>
+                    <div class="kpi-label">Atrasados${kpis.minutosAtrasoMedio > 0 ? ` (${kpis.minutosAtrasoMedio}min médio)` : ''}</div>
+                </div>
+                <div class="kpi-card-compact ${kpis.naoLogados > 0 ? 'critical' : ''}">
+                    <div class="kpi-value" style="color: ${kpis.naoLogados > 0 ? 'var(--ref-color-erro-700)' : 'inherit'};">${kpis.naoLogados}</div>
+                    <div class="kpi-label">Não Logados</div>
+                </div>
+                <div class="kpi-card-compact ${kpis.ociosos > 0 ? 'warning' : ''}">
+                    <div class="kpi-value" style="color: ${kpis.ociosos > 0 ? 'var(--ref-color-attention-700)' : 'inherit'};">${kpis.ociosos}</div>
+                    <div class="kpi-label">Ociosos</div>
+                </div>
+                <div class="kpi-card-compact">
+                    <div class="kpi-value">${kpis.emDeslocamento}</div>
+                    <div class="kpi-label">Em Deslocamento</div>
+                </div>
+                <div class="kpi-card-compact">
+                    <div class="kpi-value">${kpis.emAtendimento}</div>
+                    <div class="kpi-label">Em Atendimento</div>
+                </div>
+            `;
+        }
+
+        // Identificar Alertas
+        function identificarAlertas() {
+            const alertas = [];
+            
+            mockData.prestadores.forEach(prestador => {
+                // Prestador logado há 2h sem finalizar serviço
+                if (prestador.online && prestador.horasTrabalhadas >= 2 && prestador.servicosConcluidos === 0) {
+                    alertas.push({
+                        tipo: 'critical',
+                        mensagem: `${prestador.nome} está logado há ${prestador.horasTrabalhadas.toFixed(1)}h e não finalizou nenhum serviço`,
+                        prestadorId: prestador.id
+                    });
+                }
+                
+                // Serviço parado além do SLA
+                if (prestador.servicoAtualId && prestador.tempoNoStatusAtual > 30 && prestador.slaEsperado) {
+                    if (prestador.tempoNoStatusAtual > prestador.slaEsperado * 0.8) {
+                        alertas.push({
+                            tipo: 'critical',
+                            mensagem: `Serviço ${prestador.servicoAtualId} parado há ${prestador.tempoNoStatusAtual}min (SLA: ${prestador.slaEsperado}min)`,
+                            prestadorId: prestador.id
+                        });
+                    }
+                }
+                
+                // Prestador não logado no horário esperado
+                if (prestador.naoLogado) {
+                    alertas.push({
+                        tipo: 'warning',
+                        mensagem: `${prestador.nome} não logou no horário esperado (${prestador.horarioEsperadoLogin})`,
+                        prestadorId: prestador.id
+                    });
+                }
+            });
+            
+            // Base com risco sistêmico
+            const filiais = {};
+            mockData.prestadores.forEach(p => {
+                if (!filiais[p.filial]) {
+                    filiais[p.filial] = { nome: p.filialNome, atrasados: 0, total: 0 };
+                }
+                filiais[p.filial].total++;
+                if (p.minutosAtraso > 0) filiais[p.filial].atrasados++;
+            });
+            
+            Object.values(filiais).forEach(filial => {
+                const percentualAtraso = (filial.atrasados / filial.total) * 100;
+                if (percentualAtraso > 30 && filial.total >= 5) {
+                    alertas.push({
+                        tipo: 'warning',
+                        mensagem: `${filial.nome} com ${percentualAtraso.toFixed(0)}% de prestadores atrasados (risco sistêmico)`,
+                        prestadorId: null
+                    });
+                }
+            });
+            
+            return alertas.slice(0, 10); // Limitar a 10 alertas
+        }
+
+        // Renderizar Alertas
+        function renderizarAlertas() {
+            const alertas = identificarAlertas();
+            const container = document.getElementById('alert-list');
+            const badge = document.getElementById('alert-badge');
+            
+            // Atualizar badge
+            badge.textContent = alertas.length;
+            badge.style.display = alertas.length > 0 ? 'flex' : 'none';
+            
+            if (alertas.length === 0) {
+                container.innerHTML = '<div class="alert-item info">Nenhum alerta no momento</div>';
+                return;
+            }
+            
+            container.innerHTML = alertas.map(alerta => `
+                <div class="alert-item ${alerta.tipo}">
+                    <span>${alerta.mensagem}</span>
+                </div>
+            `).join('');
+        }
+
+        // Aplicar Filtros
+        function aplicarFiltros() {
+            // #region agent log
+            fetch('http://127.0.0.1:7242/ingest/3ac7d610-ed9d-4838-8c88-e39c5d1bbd98',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'dashboard-prestadores.html:507',message:'aplicarFiltros() chamada',data:{hasMockData:!!mockData,hasPrestadores:!!(mockData&&mockData.prestadores),prestadoresLength:mockData&&mockData.prestadores?mockData.prestadores.length:0},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'E'})}).catch(()=>{});
+            // #endregion
+            try {
+                console.log('🔍 Aplicando filtros:', filtros);
+                
+                if (!mockData || !mockData.prestadores) {
+                    // #region agent log
+                    fetch('http://127.0.0.1:7242/ingest/3ac7d610-ed9d-4838-8c88-e39c5d1bbd98',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'dashboard-prestadores.html:511',message:'mockData.prestadores não existe em aplicarFiltros',data:{hasMockData:!!mockData,typeOfMockData:typeof mockData},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'C'})}).catch(()=>{});
+                    // #endregion
+                    console.error('❌ mockData.prestadores não existe!');
+                    prestadoresFiltrados = [];
+                    renderizarTabela();
+                    atualizarContadores();
+                    return;
+                }
+                
+                // #region agent log
+                fetch('http://127.0.0.1:7242/ingest/3ac7d610-ed9d-4838-8c88-e39c5d1bbd98',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'dashboard-prestadores.html:519',message:'mockData.prestadores encontrado em aplicarFiltros',data:{prestadoresLength:mockData.prestadores.length,isArray:Array.isArray(mockData.prestadores)},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'E'})}).catch(()=>{});
+                // #endregion
+                console.log('Total de prestadores disponíveis:', mockData.prestadores.length);
+                
+                if (mockData.prestadores.length === 0) {
+                    console.error('❌ Array de prestadores está vazio!');
+                    prestadoresFiltrados = [];
+                    renderizarTabela();
+                    atualizarContadores();
+                    return;
+                }
+                
+                // Filtrar apenas online para a tabela (aba Visão Geral)
+                let prestadoresParaTabela = mockData.prestadores.filter(prestador => prestador.online);
+                
+                prestadoresFiltrados = prestadoresParaTabela.filter(prestador => {
+                if (filtros.cluster && prestador.cluster !== filtros.cluster) return false;
+                if (filtros.supervisor && prestador.supervisor !== filtros.supervisor) return false;
+                if (filtros.cidade && prestador.cidade !== filtros.cidade) return false;
+                if (filtros.modal && prestador.modal !== filtros.modal) return false;
+                if (filtros.busca && !prestador.nome.toLowerCase().includes(filtros.busca.toLowerCase())) return false;
+                
+                return true;
+            });
+            
+                console.log('✅ Prestadores filtrados:', prestadoresFiltrados.length);
+                
+                // Aplicar ordenação
+            if (sortColumn) {
+                prestadoresFiltrados.sort((a, b) => {
+                    let aVal, bVal;
+                    
+                    switch(sortColumn) {
+                        case 'status':
+                            aVal = a.online ? 1 : 0;
+                            bVal = b.online ? 1 : 0;
+                            break;
+                        case 'nome':
+                            aVal = a.nome;
+                            bVal = b.nome;
+                            break;
+                        case 'presenca':
+                            aVal = a.minutosAtraso;
+                            bVal = b.minutosAtraso;
+                            break;
+                        case 'jornada':
+                            aVal = a.horasRestantes;
+                            bVal = b.horasRestantes;
+                            break;
+                        case 'produtividade':
+                            aVal = a.servicosPorHora;
+                            bVal = b.servicosPorHora;
+                            break;
+                        case 'score':
+                            aVal = calcularScoreRisco(a);
+                            bVal = calcularScoreRisco(b);
+                            break;
+                        default:
+                            return 0;
+                    }
+                    
+                    if (typeof aVal === 'string') {
+                        return sortDirection === 'asc' 
+                            ? aVal.localeCompare(bVal)
+                            : bVal.localeCompare(aVal);
+                    }
+                    
+                    return sortDirection === 'asc' ? aVal - bVal : bVal - aVal;
+                });
+            }
+            
+                renderizarTabela();
+                atualizarContadores();
+            } catch (error) {
+                console.error('❌ Erro em aplicarFiltros:', error);
+                console.error('Stack:', error.stack);
+                const tbody = document.getElementById('prestadores-tbody');
+                if (tbody) {
+                    tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: var(--spacing-xl); color: var(--ref-color-erro-700);">
+                        Erro ao aplicar filtros: ${error.message}
+                    </td></tr>`;
+                }
+            }
+        }
+
+        // Renderizar Tabela - VERSÃO SIMPLIFICADA
+        function renderizarTabela() {
+            const tbody = document.getElementById('prestadores-tbody');
+            if (!tbody) return;
+            
+            // Não aplicar table-layout: fixed, usar o mesmo padrão da tabela de serviços
+            
+            // Limpar tbody
+            tbody.innerHTML = '';
+            
+            if (!prestadoresFiltrados || prestadoresFiltrados.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: var(--spacing-xl); color: var(--sys-color-content-secondary);">Nenhum prestador online encontrado com os filtros aplicados.</td></tr>';
+                return;
+            }
+
+            // Renderizar cada linha de forma simples e direta
+            prestadoresFiltrados.forEach((prestador) => {
+                const row = document.createElement('tr');
+                
+                // Classes de destaque
+                if (prestador.minutosAtraso > 0) row.classList.add('atrasado');
+                if (prestador.tempoOcioso > prestador.tempoOciosoEsperado * 1.5 && prestador.online) {
+                    row.classList.add('ocioso');
+                }
+                
+                // Calcular progresso
+                const progressoJornada = ((prestador.horasTrabalhadas / 10) * 100).toFixed(0);
+                const progressoClass = prestador.horasRestantes < 2 ? 'danger' : prestador.horasRestantes < 4 ? 'warning' : '';
+                
+                // HTML das células
+                const nomeHTML = `
+                    <div style="margin-bottom: 4px;"><strong>${(prestador.nome || '').trim()}</strong></div>
+                    <div style="font-size: 11px; color: var(--sys-color-content-secondary); margin-bottom: 2px;">${(prestador.filialNome || '').trim()}</div>
+                    <div style="font-size: 10px; color: var(--sys-color-content-secondary);">${(prestador.modal || '').trim()} • Placa: ${prestador.placa || 'N/A'}</div>
+                `;
+                
+                const presencaHTML = prestador.minutosAtraso > 0 ? `
+                    <div style="margin-bottom: 8px;"><span style="color: var(--ref-color-attention-700); font-weight: 600; font-size: 13px;">Atrasado</span></div>
+                    <div style="font-size: 11px; color: var(--sys-color-content-secondary); margin-bottom: 6px; line-height: 1.6;">Logou: ${prestador.horarioRealLogin || 'N/A'}<br>Esperado: ${prestador.horarioEsperadoLogin}</div>
+                    <div style="font-size: 11px; color: var(--ref-color-attention-700); font-weight: 600;">+${prestador.minutosAtraso}min</div>
+                ` : `
+                    <div style="margin-bottom: 8px;"><span style="color: var(--ref-color-primary-700); font-weight: 600; font-size: 13px;">Pontual</span></div>
+                    <div style="font-size: 11px; color: var(--sys-color-content-secondary); line-height: 1.6;">Logou: ${prestador.horarioRealLogin || 'N/A'}<br>Esperado: ${prestador.horarioEsperadoLogin}</div>
+                `;
+                
+                // Gantt na Jornada - sequência temporal realista
+                const totalMinutos = 480; // 8 horas
+                const numServicos = prestador.servicosConcluidos || 0;
+                const tempoAlmoco = prestador.emAlmoco ? 60 : 0; // 1 hora de almoço
+                const tempoOciosoTotal = prestador.tempoOcioso || 0;
+                
+                // Simular sequência temporal: ocioso inicial -> serviços -> ocioso -> almoço -> serviços -> ocioso
+                const eventos = [];
+                let tempoUsado = 0;
+                
+                // 1. Ocioso no começo (sempre)
+                const ociosoInicial = Math.min(30, tempoOciosoTotal); // 30min ou menos
+                if (ociosoInicial > 0) {
+                    eventos.push({ tipo: 'ocioso', minutos: ociosoInicial });
+                    tempoUsado += ociosoInicial;
+                }
+                
+                // 2. Períodos de serviços e ociosos alternados (antes do almoço)
+                const tempoAntesAlmoco = Math.floor(totalMinutos * 0.4); // 40% da jornada antes do almoço
+                const numServicosAntesAlmoco = Math.floor(numServicos * 0.6); // 60% dos serviços antes do almoço
+                const tempoPorServico = numServicosAntesAlmoco > 0 ? Math.floor((tempoAntesAlmoco - ociosoInicial) / (numServicosAntesAlmoco * 2)) : 0;
+                
+                for (let i = 0; i < numServicosAntesAlmoco && tempoUsado < tempoAntesAlmoco; i++) {
+                    if (tempoPorServico > 0) {
+                        eventos.push({ tipo: 'servico', minutos: tempoPorServico });
+                        tempoUsado += tempoPorServico;
+                    }
+                    if (i < numServicosAntesAlmoco - 1 && tempoUsado < tempoAntesAlmoco) {
+                        const ociosoEntre = Math.min(15, tempoAntesAlmoco - tempoUsado);
+                        if (ociosoEntre > 0) {
+                            eventos.push({ tipo: 'ocioso', minutos: ociosoEntre });
+                            tempoUsado += ociosoEntre;
+                        }
+                    }
+                }
+                
+                // 3. Almoço no meio (se houver)
+                if (tempoAlmoco > 0 && tempoUsado < totalMinutos * 0.6) {
+                    eventos.push({ tipo: 'almoco', minutos: tempoAlmoco });
+                    tempoUsado += tempoAlmoco;
+                }
+                
+                // 4. Períodos de serviços e ociosos alternados (depois do almoço)
+                const numServicosDepoisAlmoco = numServicos - numServicosAntesAlmoco;
+                const tempoRestante = totalMinutos - tempoUsado;
+                const tempoPorServicoDepois = numServicosDepoisAlmoco > 0 ? Math.floor(tempoRestante / (numServicosDepoisAlmoco * 2)) : 0;
+                
+                for (let i = 0; i < numServicosDepoisAlmoco && tempoUsado < totalMinutos; i++) {
+                    if (tempoPorServicoDepois > 0) {
+                        eventos.push({ tipo: 'servico', minutos: tempoPorServicoDepois });
+                        tempoUsado += tempoPorServicoDepois;
+                    }
+                    if (i < numServicosDepoisAlmoco - 1 && tempoUsado < totalMinutos) {
+                        const ociosoEntre = Math.min(15, totalMinutos - tempoUsado);
+                        if (ociosoEntre > 0) {
+                            eventos.push({ tipo: 'ocioso', minutos: ociosoEntre });
+                            tempoUsado += ociosoEntre;
+                        }
+                    }
+                }
+                
+                // 5. Ocioso final (se sobrar tempo)
+                if (tempoUsado < totalMinutos) {
+                    eventos.push({ tipo: 'ocioso', minutos: totalMinutos - tempoUsado });
+                }
+                
+                // Criar barras do Gantt na ordem temporal
+                let ganttBars = '';
+                let totalOcioso = 0;
+                let totalAlmoco = 0;
+                eventos.forEach(evento => {
+                    const percent = (evento.minutos / totalMinutos) * 100;
+                    let cor = '';
+                    if (evento.tipo === 'servico') {
+                        cor = 'var(--ref-color-primary-500)'; // Verde
+                    } else if (evento.tipo === 'almoco') {
+                        cor = 'var(--ref-color-attention-500)'; // Amarelo
+                        totalAlmoco += evento.minutos;
+                    } else {
+                        cor = 'var(--ref-color-erro-500)'; // Vermelho
+                        totalOcioso += evento.minutos;
+                    }
+                    ganttBars += `<div style="width: ${percent}%; background: ${cor};" title="${evento.tipo}"></div>`;
+                });
+                
+                const percentOcioso = (totalOcioso / totalMinutos) * 100;
+                const percentAlmoco = (totalAlmoco / totalMinutos) * 100;
+                
+                const jornadaHTML = `
+                    <div style="margin-bottom: 10px;">
+                        <div style="display: flex; height: 24px; border: 1px solid var(--sys-color-outlined-two); border-radius: 4px; overflow: hidden; background: var(--sys-color-surface-neutral);">
+                            ${ganttBars}
+                        </div>
+                    </div>
+                    <div style="font-size: 10px; line-height: 1.5;">
+                        <div style="display: flex; align-items: center; margin-bottom: 3px;">
+                            <span style="display: inline-block; width: 10px; height: 10px; background: var(--ref-color-primary-500); border-radius: 2px; margin-right: 6px;"></span>
+                            <span>Serviços: ${numServicos}</span>
+                        </div>
+                        ${totalAlmoco > 0 ? `<div style="display: flex; align-items: center; margin-bottom: 3px;">
+                            <span style="display: inline-block; width: 10px; height: 10px; background: var(--ref-color-attention-500); border-radius: 2px; margin-right: 6px;"></span>
+                            <span>Almoço: ${Math.round(percentAlmoco)}%</span>
+                        </div>` : ''}
+                        ${totalOcioso > 0 ? `<div style="display: flex; align-items: center;">
+                            <span style="display: inline-block; width: 10px; height: 10px; background: var(--ref-color-erro-500); border-radius: 2px; margin-right: 6px;"></span>
+                            <span>Ocioso: ${Math.round(percentOcioso)}%</span>
+                        </div>` : ''}
+                    </div>
+                `;
+                
+                // Produtividade - métricas (viagens >= serviços, pois pode ter viagens sem sucesso)
+                const viagens = (prestador.servicosConcluidos || 0) + (prestador.servicosInsucessos || 0);
+                const servicosConcluidos = prestador.servicosConcluidos || 0;
+                const percentSucesso = viagens > 0 ? ((servicosConcluidos / viagens) * 100) : 100;
+                const isAltoDesempenho = servicosConcluidos > 6;
+                const isBaixoSucesso = percentSucesso < 30;
+                
+                const produtividadeHTML = `
+                    <div style="margin-bottom: 8px;"><strong style="font-size: 14px; ${isAltoDesempenho ? 'color: var(--ref-color-success-700);' : ''}">${viagens}</strong> <span style="font-size: 12px;">viagens</span></div>
+                    <div style="font-size: 11px; color: var(--sys-color-content-secondary); margin-bottom: 6px;">${servicosConcluidos} serviços</div>
+                    <div style="font-size: 12px; font-weight: 600; color: ${isBaixoSucesso ? 'var(--ref-color-erro-700)' : percentSucesso < 70 ? 'var(--ref-color-attention-700)' : 'var(--ref-color-primary-700)'};">${percentSucesso.toFixed(0)}% sucesso</div>
+                `;
+                
+                const acoesHTML = `
+                    <div class="action-buttons" style="display: flex; gap: var(--spacing-xs);">
+                        <button class="action-btn primary" onclick="chamarChat('${prestador.id}')" title="Chamar no chat">💬</button>
+                        <button class="action-btn" onclick="abrirDetalhes('${prestador.id}')" title="Ver detalhes">👁️</button>
+                    </div>
+                `;
+                
+                // Usar innerHTML diretamente como na tabela de serviços
+                // Calcular cor de fundo da coluna baseado em sucesso (isBaixoSucesso já foi declarado acima)
+                const corFundoColuna = isBaixoSucesso ? 'var(--ref-color-erro-50)' : 'transparent';
+                
+                row.innerHTML = `
+                    <td>${nomeHTML}</td>
+                    <td>${presencaHTML}</td>
+                    <td>${jornadaHTML}</td>
+                    <td style="background-color: ${corFundoColuna};">${produtividadeHTML}</td>
+                    <td>${acoesHTML}</td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+        }
+
+        // Atualizar Contadores
+        function atualizarContadores() {
+            const totalEl = document.getElementById('total-prestadores');
+            const filtradosEl = document.getElementById('total-prestadores-filtrados');
+            
+            // Contar apenas prestadores online
+            const totalOnline = mockData.prestadores ? mockData.prestadores.filter(p => p.online).length : 0;
+            
+            if (totalEl) {
+                totalEl.textContent = totalOnline;
+            }
+            if (filtradosEl) {
+                filtradosEl.textContent = prestadoresFiltrados ? prestadoresFiltrados.length : 0;
+            }
+        }
+
+        // Popular Filtros
+        function popularFiltros() {
+            // Clusters
+            const clusters = [...new Set(mockData.prestadores.map(p => p.cluster))].sort();
+            const selectCluster = document.getElementById('filtro-cluster');
+            clusters.forEach(cluster => {
+                const option = document.createElement('option');
+                option.value = cluster;
+                option.textContent = cluster;
+                selectCluster.appendChild(option);
+            });
+            
+            // Supervisores
+            const supervisores = [...new Set(mockData.prestadores.map(p => p.supervisor))].sort();
+            const selectSupervisor = document.getElementById('filtro-supervisor');
+            supervisores.forEach(supervisor => {
+                const option = document.createElement('option');
+                option.value = supervisor;
+                option.textContent = supervisor;
+                selectSupervisor.appendChild(option);
+            });
+            
+            // Cidades
+            const cidades = [...new Set(mockData.prestadores.map(p => p.cidade))].sort();
+            const selectCidade = document.getElementById('filtro-cidade');
+            cidades.forEach(cidade => {
+                const option = document.createElement('option');
+                option.value = cidade;
+                option.textContent = cidade;
+                selectCidade.appendChild(option);
+            });
+        }
+        
+        // Toggle Alertas
+        function toggleAlertas() {
+            const panel = document.getElementById('alert-panel');
+            panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+        }
+
+        // Configurar Event Listeners usando Event Delegation (funciona mesmo com tabs)
+        function configurarEventListeners() {
+            console.log('🔧 Configurando event listeners dos filtros (event delegation)...');
+            
+            // Event delegation no document - funciona sempre, mesmo com elementos dentro de tabs
+            document.addEventListener('change', (e) => {
+                if (e.target.id === 'filtro-cluster') {
+                    filtros.cluster = e.target.value;
+                    console.log('📊 Filtro Cluster:', e.target.value);
+                    aplicarFiltros();
+                } else if (e.target.id === 'filtro-supervisor') {
+                    filtros.supervisor = e.target.value;
+                    console.log('📊 Filtro Supervisor:', e.target.value);
+                    aplicarFiltros();
+                } else if (e.target.id === 'filtro-cidade') {
+                    filtros.cidade = e.target.value;
+                    console.log('📊 Filtro Cidade:', e.target.value);
+                    aplicarFiltros();
+                }
+            });
+            
+            document.addEventListener('input', (e) => {
+                if (e.target.id === 'search-nome') {
+                    filtros.busca = e.target.value;
+                    aplicarFiltros();
+                }
+            });
+
+            document.addEventListener('click', (e) => {
+                if (e.target.classList.contains('filter-toggle-btn')) {
+                    const btn = e.target;
+                    const filterType = btn.dataset.filter;
+                    const value = btn.dataset.value;
+                    
+                    if (!filterType) return;
+                    
+                    console.log(`📊 Filtro Toggle: ${filterType} = ${value}`);
+                    
+                    // Atualizar estado do botão
+                    btn.parentElement.querySelectorAll('.filter-toggle-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    
+                    filtros[filterType] = value;
+                    aplicarFiltros();
+                }
+            });
+            
+            // Ordenação - usando event delegation para funcionar mesmo quando tabela é recriada
+            document.addEventListener('click', (e) => {
+                const th = e.target.closest('#prestadores-table th[data-sort]');
+                if (!th) return;
+                
+                    const column = th.dataset.sort;
+                
+                // #region agent log
+                fetch('http://127.0.0.1:7242/ingest/3ac7d610-ed9d-4838-8c88-e39c5d1bbd98',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'dashboard-prestadores.html:904',message:'Ordenação clicada',data:{column:column,currentSortColumn:sortColumn,currentSortDirection:sortDirection},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'B'})}).catch(()=>{});
+                // #endregion
+                    
+                    if (sortColumn === column) {
+                        sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+                    } else {
+                        sortColumn = column;
+                        sortDirection = 'asc';
+                    }
+                    
+                    // Atualizar indicadores visuais
+                    document.querySelectorAll('#prestadores-table th').forEach(h => {
+                        h.classList.remove('sort-asc', 'sort-desc');
+                    });
+                    th.classList.add(sortDirection === 'asc' ? 'sort-asc' : 'sort-desc');
+                    
+                    aplicarFiltros();
+                });
+            
+            console.log('✅ Event listeners configurados (event delegation)');
+        }
+
+        // Controle de Tabs
+        function trocarAba(abaId) {
+            // Remover classe active de todos os botões e conteúdos
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // Ativar a aba selecionada
+            const button = document.querySelector(`[data-tab="${abaId}"]`);
+            const content = document.getElementById(`tab-${abaId}`);
+            
+            if (button && content) {
+                button.classList.add('active');
+                content.classList.add('active');
+                
+                // Salvar aba ativa no localStorage (opcional)
+                localStorage.setItem('abaAtiva', abaId);
+            }
+        }
+
+        // Inicializar tabs (restaurar última aba ou usar padrão)
+        function inicializarTabs() {
+            const abaSalva = localStorage.getItem('abaAtiva');
+            const abaInicial = abaSalva || 'visao-geral';
+            trocarAba(abaInicial);
+        }
+
+        // Renderizar Seções Adicionais
+        function renderizarSecoesAdicionais() {
+            // Presença & Pontualidade
+            const naoLogados = mockData.prestadores.filter(p => p.naoLogado);
+            const atrasados = mockData.prestadores.filter(p => p.minutosAtraso > 0);
+            
+            document.getElementById('presenca-details').innerHTML = `
+                <div style="margin-bottom: var(--spacing-md);">
+                    <h4 style="font-size: 14px; margin-bottom: var(--spacing-sm);">Não Logados (${naoLogados.length})</h4>
+                    <div style="max-height: 200px; overflow-y: auto;">
+                        ${naoLogados.slice(0, 10).map(p => `
+                            <div style="padding: var(--spacing-xs) var(--spacing-sm); background: var(--sys-color-surface-neutral); border-radius: var(--border-radius-sm); margin-bottom: var(--spacing-xs); font-size: 12px;">
+                                <strong>${p.nome}</strong> - Esperado: ${p.horarioEsperadoLogin}
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+                            <div>
+                    <h4 style="font-size: 14px; margin-bottom: var(--spacing-sm);">Atrasados (${atrasados.length})</h4>
+                    <div style="max-height: 200px; overflow-y: auto;">
+                        ${atrasados.slice(0, 10).map(p => `
+                            <div style="padding: var(--spacing-xs) var(--spacing-sm); background: var(--sys-color-surface-neutral); border-radius: var(--border-radius-sm); margin-bottom: var(--spacing-xs); font-size: 12px;">
+                                <strong>${p.nome}</strong> - +${p.minutosAtraso}min (Esperado: ${p.horarioEsperadoLogin}, Real: ${p.horarioRealLogin})
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+            
+            // Jornada
+            const proximosFim = mockData.prestadores
+                .filter(p => p.online && p.horasRestantes < 2 && p.horasRestantes > 0)
+                .sort((a, b) => a.horasRestantes - b.horasRestantes)
+                .slice(0, 10);
+            
+            document.getElementById('jornada-visualization').innerHTML = `
+                <div style="font-size: 12px; margin-bottom: var(--spacing-sm); color: var(--sys-color-content-secondary);">
+                    Prestadores próximos do fim do turno (${proximosFim.length})
+                </div>
+                ${proximosFim.map(p => `
+                    <div style="margin-bottom: var(--spacing-sm);">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 12px;">
+                            <span><strong>${p.nome}</strong></span>
+                            <span>${p.horasRestantes.toFixed(1)}h restantes</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-bar-fill danger" style="width: ${((p.horasTrabalhadas / 10) * 100).toFixed(0)}%"></div>
+                        </div>
+                    </div>
+                `).join('')}
+            `;
+            
+            // Ranking Produtividade
+            const ranking = [...mockData.prestadores]
+                .filter(p => p.online && p.horasTrabalhadas > 0)
+                .sort((a, b) => b.servicosPorHora - a.servicosPorHora)
+                .slice(0, 10);
+            
+            document.getElementById('produtividade-ranking').innerHTML = ranking.map((p, index) => `
+                <div class="ranking-item">
+                    <span class="ranking-position">${index + 1}º</span>
+                    <span class="ranking-name">${p.nome}</span>
+                    <span class="ranking-metric">${p.servicosPorHora.toFixed(1)}/h</span>
+                </div>
+            `).join('');
+            
+            // Capacidade vs Demanda
+            const ativos = mockData.prestadores.filter(p => p.online).length;
+            const servicosEmFila = mockData.servicos.filter(s => !s.prestador).length;
+            const servicosEmExecucao = mockData.prestadores.filter(p => p.servicoAtualId).length;
+            
+            document.getElementById('capacidade-dashboard').innerHTML = `
+                <div class="kpi-card-compact" style="margin-bottom: var(--spacing-md);">
+                    <div class="kpi-value">${ativos}</div>
+                    <div class="kpi-label">Prestadores Ativos</div>
+                </div>
+                <div class="kpi-card-compact" style="margin-bottom: var(--spacing-md);">
+                    <div class="kpi-value">${servicosEmFila}</div>
+                    <div class="kpi-label">Serviços em Fila</div>
+                </div>
+                <div class="kpi-card-compact" style="margin-bottom: var(--spacing-md);">
+                    <div class="kpi-value">${servicosEmExecucao}</div>
+                    <div class="kpi-label">Serviços em Execução</div>
+                </div>
+                <div style="font-size: 12px; color: var(--sys-color-content-secondary); padding: var(--spacing-sm); background: var(--sys-color-surface-neutral); border-radius: var(--border-radius-sm);">
+                    <strong>Projeção:</strong> Com ${ativos} prestadores ativos e ${servicosEmFila} em fila, estimativa de ${Math.ceil(servicosEmFila / (ativos * 2.5))}h para conclusão.
+                </div>
+            `;
+            
+            // Serviços Concluídos (Ranking)
+            const servicosRanking = [...mockData.prestadores]
+                .filter(p => p.online)
+                .sort((a, b) => b.servicosConcluidos - a.servicosConcluidos)
+                .slice(0, 20);
+            
+            document.getElementById('servicos-concluidos-ranking').innerHTML = servicosRanking.map((p, index) => `
+                <div class="ranking-item">
+                    <span class="ranking-position">${index + 1}º</span>
+                    <span class="ranking-name">${p.nome} - ${p.filialNome}</span>
+                    <span class="ranking-metric">${p.servicosConcluidos} serviços</span>
+                </div>
+            `).join('');
+            
+            // Ociosidade - > 20min logado sem serviço em deslocamento
+            const ociosos = mockData.prestadores
+                .filter(p => {
+                    const temServicoEmDeslocamento = p.servicoAtualId && p.servicoAtualStatus === 'em-deslocamento';
+                    return p.online && !temServicoEmDeslocamento && p.tempoOcioso > 20;
+                })
+                .sort((a, b) => b.tempoOcioso - a.tempoOcioso);
+            
+            document.getElementById('ociosidade-list').innerHTML = ociosos.length > 0 ? ociosos.map(p => `
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: var(--spacing-sm) var(--spacing-md); background: var(--sys-color-surface-neutral); border-radius: var(--border-radius-sm); margin-bottom: var(--spacing-xs);">
+                    <div>
+                        <strong>${p.nome}</strong>
+                        <div style="font-size: 11px; color: var(--sys-color-content-secondary);">${p.filialNome} • ${p.modal}</div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="font-weight: 600; color: var(--ref-color-attention-700);">${p.tempoOcioso}min</div>
+                        <div style="font-size: 11px; color: var(--sys-color-content-secondary);">Sem serviço em deslocamento</div>
+                    </div>
+                </div>
+            `).join('') : '<div style="padding: var(--spacing-md); text-align: center; color: var(--sys-color-content-secondary);">Nenhum prestador ocioso no momento</div>';
+            
+            // Almoço
+            const emAlmoco = mockData.prestadores
+                .filter(p => p.emAlmoco)
+                .sort((a, b) => a.nome.localeCompare(b.nome));
+            
+            document.getElementById('almoco-list').innerHTML = emAlmoco.length > 0 ? emAlmoco.map(p => `
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: var(--spacing-sm) var(--spacing-md); background: var(--sys-color-surface-neutral); border-radius: var(--border-radius-sm); margin-bottom: var(--spacing-xs);">
+                    <div>
+                        <strong>${p.nome}</strong>
+                        <div style="font-size: 11px; color: var(--sys-color-content-secondary);">${p.filialNome}</div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div style="font-size: 11px; color: var(--sys-color-content-secondary);">${p.horasTrabalhadas.toFixed(1)}h trabalhadas</div>
+                        </div>
+                        </div>
+            `).join('') : '<div style="padding: var(--spacing-md); text-align: center; color: var(--sys-color-content-secondary);">Nenhum prestador em almoço no momento</div>';
+            
+            // Faltas
+            const faltas = mockData.prestadores
+                .filter(p => p.falta)
+                .sort((a, b) => a.nome.localeCompare(b.nome));
+            
+            document.getElementById('faltas-list').innerHTML = faltas.length > 0 ? faltas.map(p => `
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: var(--spacing-sm) var(--spacing-md); background: var(--ref-color-erro-50); border-left: 4px solid var(--ref-color-erro-500); border-radius: var(--border-radius-sm); margin-bottom: var(--spacing-xs);">
+                    <div>
+                        <strong>${p.nome}</strong>
+                        <div style="font-size: 11px; color: var(--sys-color-content-secondary);">${p.filialNome} • Esperado: ${p.horarioEsperadoLogin}</div>
+                        </div>
+                    <div style="text-align: right;">
+                        <span class="badge badge-critical">Falta</span>
+                        </div>
+                        </div>
+            `).join('') : '<div style="padding: var(--spacing-md); text-align: center; color: var(--sys-color-content-secondary);">Nenhuma falta registrada</div>';
+        }
+
+        // Modal de Detalhamento
+        function abrirDetalhes(prestadorId) {
+            const prestador = mockData.prestadores.find(p => p.id === prestadorId);
+            if (!prestador) return;
+            
+            const modal = document.getElementById('modal-overlay');
+            const content = document.getElementById('modal-content');
+            
+            // Calcular médias dos últimos 60 dias (mockado)
+            const mediaConcluidos = Math.round((prestador.servicosConcluidos || 0) * 0.8 + Math.random() * 5);
+            const mediaInsucessos = Math.round((prestador.servicosInsucessos || 0) * 0.7 + Math.random() * 2);
+            const mediaFaltas = Math.round(Math.random() * 3);
+            const mediaAtrasos = Math.round((prestador.minutosAtraso || 0) * 0.6 + Math.random() * 20);
+            
+            // Gerar histórico mockado com Gantt
+            const historico = [];
+            const numServicos = prestador.servicosConcluidos || 0;
+            for (let i = 0; i < numServicos; i++) {
+                const horaInicio = 6 + i * 1.5 + Math.random() * 0.5;
+                const horaFim = horaInicio + 0.5 + Math.random() * 0.3;
+                historico.push({
+                    hora: `${Math.floor(horaInicio)}:${String(Math.floor((horaInicio % 1) * 60)).padStart(2, '0')}`,
+                    acao: `Serviço ${i + 1} concluído`,
+                    tipo: ['Pátio', 'Inadimplência', 'Suporte de Rua', 'Recolhimento'][Math.floor(Math.random() * 4)],
+                    sucesso: Math.random() > 0.2,
+                    horaInicio: horaInicio,
+                    horaFim: horaFim
+                });
+            }
+            
+            // Calcular Gantt para o turno atual
+            const totalMinutos = 480; // 8 horas
+            const tempoOcioso = prestador.tempoOcioso || 0;
+            const tempoAlmoco = prestador.emAlmoco ? 60 : 0;
+            const tempoPorServico = 30;
+            const tempoServicos = numServicos * tempoPorServico;
+            let tempoRestante = totalMinutos - tempoOcioso - tempoAlmoco - tempoServicos;
+            let tempoTrabalhando = Math.max(0, tempoRestante);
+            
+            const percentOcioso = Math.max(0, (tempoOcioso / totalMinutos) * 100);
+            const percentAlmoco = Math.max(0, (tempoAlmoco / totalMinutos) * 100);
+            const percentServicos = Math.max(0, (tempoServicos / totalMinutos) * 100);
+            const percentTrabalhando = Math.max(0, (tempoTrabalhando / totalMinutos) * 100);
+            
+            // Ajustar para 100%
+            let totalPercent = percentOcioso + percentAlmoco + percentServicos + percentTrabalhando;
+            let percentOciosoFinal = percentOcioso;
+            let percentAlmocoFinal = percentAlmoco;
+            let percentServicosFinal = percentServicos;
+            let percentTrabalhandoFinal = percentTrabalhando;
+            
+            if (totalPercent > 100) {
+                const reductionFactor = 100 / totalPercent;
+                percentOciosoFinal = percentOcioso * reductionFactor;
+                percentAlmocoFinal = percentAlmoco * reductionFactor;
+                percentServicosFinal = percentServicos * reductionFactor;
+                percentTrabalhandoFinal = percentTrabalhando * reductionFactor;
+            } else if (totalPercent < 100) {
+                percentTrabalhandoFinal += (100 - totalPercent);
+            }
+            
+            // Gerar plantões passados (mockado)
+            const plantoesPassados = [];
+            for (let i = 1; i <= 5; i++) {
+                const data = new Date();
+                data.setDate(data.getDate() - i);
+                plantoesPassados.push({
+                    data: data.toLocaleDateString('pt-BR'),
+                    concluidos: Math.floor(Math.random() * 10) + 5,
+                    insucessos: Math.floor(Math.random() * 3),
+                    faltas: Math.random() < 0.1 ? 1 : 0,
+                    atrasos: Math.floor(Math.random() * 30)
+                });
+            }
+            
+            content.innerHTML = `
+                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--spacing-lg); margin-bottom: var(--spacing-lg);">
+                    <div>
+                        <h3 style="font-size: 16px; margin-bottom: var(--spacing-md);">Informações Básicas</h3>
+                        <div style="display: flex; flex-direction: column; gap: var(--spacing-sm);">
+                            <div><strong>Nome:</strong> ${prestador.nome}</div>
+                            <div><strong>Filial:</strong> ${prestador.filialNome}</div>
+                            <div><strong>Modal:</strong> ${prestador.modal}</div>
+                        </div>
+                    </div>
+                    <div>
+                        <h3 style="font-size: 16px; margin-bottom: var(--spacing-md);">Jornada</h3>
+                        <div style="display: flex; flex-direction: column; gap: var(--spacing-sm);">
+                            <div><strong>Início Previsto:</strong> ${prestador.horarioInicioPrevisto}</div>
+                            <div><strong>Fim Previsto:</strong> ${prestador.horarioFimPrevisto}</div>
+                            <div><strong>Horas Trabalhadas:</strong> ${prestador.horasTrabalhadas.toFixed(1)}h</div>
+                            <div><strong>Horas Restantes:</strong> ${prestador.horasRestantes.toFixed(1)}h</div>
+                            <div><strong>Presença:</strong> ${prestador.naoLogado ? 'Não logado' : prestador.minutosAtraso > 0 ? `Atrasado ${prestador.minutosAtraso}min` : 'Pontual'}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: var(--spacing-lg);">
+                    <h3 style="font-size: 16px; margin-bottom: var(--spacing-md);">Média dos Últimos 60 Dias</h3>
+                    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--spacing-md);">
+                        <div class="kpi-card-compact">
+                            <div class="kpi-value">${mediaConcluidos}</div>
+                            <div class="kpi-label">Concluídos/dia</div>
+                        </div>
+                        <div class="kpi-card-compact">
+                            <div class="kpi-value">${mediaInsucessos}</div>
+                            <div class="kpi-label">Insucessos/dia</div>
+                        </div>
+                        <div class="kpi-card-compact">
+                            <div class="kpi-value">${mediaFaltas}</div>
+                            <div class="kpi-label">Faltas/mês</div>
+                        </div>
+                        <div class="kpi-card-compact">
+                            <div class="kpi-value">${mediaAtrasos}min</div>
+                            <div class="kpi-label">Atraso médio</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-bottom: var(--spacing-lg);">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--spacing-md);">
+                        <h3 style="font-size: 16px; margin: 0;">Histórico do Turno</h3>
+                        <select id="filtro-plantoes" onchange="filtrarPlantoes('${prestadorId}')" style="padding: var(--spacing-xs) var(--spacing-sm); border: 1px solid var(--sys-color-outlined-two); border-radius: var(--border-radius-sm);">
+                            <option value="hoje">Hoje</option>
+                            ${plantoesPassados.map((p, idx) => `<option value="${idx}">${p.data}</option>`).join('')}
+                        </select>
+                    </div>
+                    
+                    <div style="margin-bottom: var(--spacing-md);">
+                        <div style="display: flex; height: 24px; border: 1px solid var(--sys-color-outlined-two); border-radius: 4px; overflow: hidden; background: var(--sys-color-surface-neutral); margin-bottom: var(--spacing-sm);">
+                            <div style="width: ${Math.max(0, Math.min(100, percentServicosFinal))}%; background: var(--ref-color-primary-500);" title="Serviços"></div>
+                            <div style="width: ${Math.max(0, Math.min(100, percentTrabalhandoFinal))}%; background: var(--ref-color-success-500);" title="Trabalhando"></div>
+                            <div style="width: ${Math.max(0, Math.min(100, percentAlmocoFinal))}%; background: var(--ref-color-attention-500);" title="Almoço"></div>
+                            <div style="width: ${Math.max(0, Math.min(100, percentOciosoFinal))}%; background: var(--ref-color-erro-500);" title="Ocioso"></div>
+                        </div>
+                        <div style="display: flex; gap: var(--spacing-md); font-size: 11px;">
+                            <div style="display: flex; align-items: center;">
+                                <span style="display: inline-block; width: 10px; height: 10px; background: var(--ref-color-primary-500); border-radius: 2px; margin-right: 6px;"></span>
+                                <span>Serviços: ${Math.round(percentServicosFinal)}%</span>
+                            </div>
+                            <div style="display: flex; align-items: center;">
+                                <span style="display: inline-block; width: 10px; height: 10px; background: var(--ref-color-success-500); border-radius: 2px; margin-right: 6px;"></span>
+                                <span>Trabalhando: ${Math.round(percentTrabalhandoFinal)}%</span>
+                            </div>
+                            ${percentAlmocoFinal > 0 ? `<div style="display: flex; align-items: center;">
+                                <span style="display: inline-block; width: 10px; height: 10px; background: var(--ref-color-attention-500); border-radius: 2px; margin-right: 6px;"></span>
+                                <span>Almoço: ${Math.round(percentAlmocoFinal)}%</span>
+                            </div>` : ''}
+                            ${percentOciosoFinal > 0 ? `<div style="display: flex; align-items: center;">
+                                <span style="display: inline-block; width: 10px; height: 10px; background: var(--ref-color-erro-500); border-radius: 2px; margin-right: 6px;"></span>
+                                <span>Ocioso: ${Math.round(percentOciosoFinal)}%</span>
+                            </div>` : ''}
+                        </div>
+                    </div>
+                    
+                    <div class="timeline" id="historico-turno">
+                        ${historico.map(h => `
+                            <div class="timeline-item">
+                                <div class="timeline-item-time">${h.hora}</div>
+                                <div class="timeline-item-content">
+                                    ${h.acao} - ${h.tipo} ${h.sucesso ? '✅' : '❌'}
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+                
+                <div style="display: flex; gap: var(--spacing-sm);">
+                    <button class="btn btn-primary" onclick="chamarChat('${prestador.id}')">Chamar no Chat</button>
+                    <button class="btn btn-outline" onclick="redistribuirServico('${prestador.id}')">Redistribuir Serviço</button>
+                    <button class="btn btn-secondary" onclick="notificarSupervisor('${prestador.id}')">Notificar Supervisor</button>
+                </div>
+            `;
+            
+            document.getElementById('modal-title').textContent = `Detalhes - ${prestador.nome}`;
+            modal.style.display = 'flex';
+        }
+        
+        function filtrarPlantoes(prestadorId) {
+            const select = document.getElementById('filtro-plantoes');
+            const valor = select.value;
+            // Por enquanto, apenas mostra o histórico atual
+            // Em produção, aqui faria uma chamada para buscar dados do plantão selecionado
+            console.log('Filtrando plantão:', valor);
+        }
+
+        function fecharModal() {
+            document.getElementById('modal-overlay').style.display = 'none';
+        }
+
+        // Ações Rápidas
+        function chamarChat(prestadorId) {
+            alert(`Chamando prestador ${prestadorId} no chat...`);
+        }
+
+        function redistribuirServico(prestadorId) {
+            alert(`Redistribuindo serviço do prestador ${prestadorId}...`);
+        }
+
+        function marcarCritico(prestadorId) {
+            if (confirm('Marcar este prestador como crítico?')) {
+                alert(`Prestador ${prestadorId} marcado como crítico.`);
+            }
+        }
+
+        function notificarSupervisor(prestadorId) {
+            alert(`Notificando supervisor sobre prestador ${prestadorId}...`);
+        }
+
+        // Função auxiliar
+        function randomItem(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+
+        // Atualização Simulada
+        function atualizarDados() {
+            // Simular pequenas mudanças nos dados
+            mockData.prestadores.forEach(p => {
+                if (p.online && p.servicoAtualId) {
+                    p.tempoNoStatusAtual += 1;
+                }
+                if (p.online) {
+                    p.horasTrabalhadas += 1/60; // +1 minuto
+                    p.horasRestantes = Math.max(0, 10 - p.horasTrabalhadas);
+                }
+            });
+            
+            renderizarKPIs();
+            renderizarAlertas();
+            aplicarFiltros();
+            renderizarSecoesAdicionais();
+            
+            document.getElementById('update-time').textContent = 'Atualizado agora';
+            document.getElementById('update-indicator').classList.add('active');
+            setTimeout(() => {
+                document.getElementById('update-indicator').classList.remove('active');
+            }, 2000);
+        }
+
+        // Fechar modal ao clicar fora
+        document.getElementById('modal-overlay').addEventListener('click', (e) => {
+            if (e.target.id === 'modal-overlay') {
+                fecharModal();
+            }
+        });
+
+        // Inicialização simples
+        function inicializar() {
+            // #region agent log
+            fetch('http://127.0.0.1:7242/ingest/3ac7d610-ed9d-4838-8c88-e39c5d1bbd98',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'dashboard-prestadores.html:1149',message:'inicializar() chamada',data:{typeofMockData:typeof mockData,typeofWindowMockData:typeof window.mockData,hasMockData:!!mockData,hasWindowMockData:!!window.mockData},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'D'})}).catch(()=>{});
+            // #endregion
+            console.log('🚀 Inicializando dashboard...');
+            console.log('🔍 Verificando mockData:', typeof mockData);
+            
+            // Verificar se dados foram carregados
+            if (typeof mockData === 'undefined') {
+                // #region agent log
+                fetch('http://127.0.0.1:7242/ingest/3ac7d610-ed9d-4838-8c88-e39c5d1bbd98',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'dashboard-prestadores.html:1154',message:'mockData undefined - race condition detectado',data:{typeofWindowMockData:typeof window.mockData},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'D'})}).catch(()=>{});
+                // #endregion
+                console.error('❌ mockData não encontrado!');
+                document.getElementById('prestadores-tbody').innerHTML = '<tr><td colspan="5" style="text-align: center; padding: var(--spacing-xl); color: var(--ref-color-erro-700);">Erro: Arquivo data.js não foi carregado</td></tr>';
+                return;
+            }
+            
+            // #region agent log
+            fetch('http://127.0.0.1:7242/ingest/3ac7d610-ed9d-4838-8c88-e39c5d1bbd98',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({location:'dashboard-prestadores.html:1160',message:'mockData encontrado, verificando prestadores',data:{prestadoresLength:mockData.prestadores?mockData.prestadores.length:0,isArray:Array.isArray(mockData.prestadores),typeOfPrestadores:typeof mockData.prestadores},timestamp:Date.now(),sessionId:'debug-session',runId:'run1',hypothesisId:'E'})}).catch(()=>{});
+            // #endregion
+            console.log('✅ Dados carregados:', {
+                prestadores: mockData.prestadores ? mockData.prestadores.length : 0,
+                servicos: mockData.servicos ? mockData.servicos.length : 0
+            });
+            
+            if (!mockData.prestadores) {
+                document.getElementById('prestadores-tbody').innerHTML = '<tr><td colspan="5" style="text-align: center; padding: var(--spacing-xl); color: var(--ref-color-erro-700);">Erro: mockData.prestadores não existe</td></tr>';
+                return;
+            }
+            
+            if (!Array.isArray(mockData.prestadores)) {
+                document.getElementById('prestadores-tbody').innerHTML = '<tr><td colspan="5" style="text-align: center; padding: var(--spacing-xl); color: var(--ref-color-erro-700);">Erro: prestadores não é um array. Tipo: ' + typeof mockData.prestadores + '</td></tr>';
+                return;
+            }
+            
+            if (mockData.prestadores.length === 0) {
+                document.getElementById('prestadores-tbody').innerHTML = '<tr><td colspan="5" style="text-align: center; padding: var(--spacing-xl); color: var(--ref-color-erro-700);">Erro: Array de prestadores está vazio</td></tr>';
+                return;
+            }
+            
+            // Tudo ok, inicializar
+            popularFiltros();
+            configurarEventListeners();
+            inicializarTabs();
+            renderizarKPIs();
+            renderizarAlertas();
+            aplicarFiltros();
+            renderizarSecoesAdicionais();
+            
+            // Atualização automática a cada 2 minutos
+            setInterval(atualizarDados, 120000);
+            
+            // Atualizar timestamp
+            setInterval(() => {
+                const now = new Date();
+                const timeStr = now.toLocaleTimeString('pt-BR');
+                const updateTimeEl = document.getElementById('update-time');
+                if (updateTimeEl) {
+                    updateTimeEl.textContent = `Última atualização: ${timeStr}`;
+                }
+            }, 60000);
+        }
+
+        // Inicializar quando página carregar
+        window.addEventListener('load', function() {
+            setTimeout(inicializar, 300);
+        });
+        
+        // Fallback
+        if (document.readyState === 'complete') {
+            setTimeout(inicializar, 300);
+        }
+    </script>
+</body>
+</html>

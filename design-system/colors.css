@@ -1,0 +1,103 @@
+/* Design System Mottu - Cores */
+
+/* Reference Colors - Primary (Green) */
+:root {
+  --ref-color-primary-950: #003410;
+  --ref-color-primary-900: #0A5D23;
+  --ref-color-primary-800: #0A7128;
+  --ref-color-primary-700: #04912C;
+  --ref-color-primary-600: #00B131;
+  --ref-color-primary-500: #09DE43;
+  --ref-color-primary-400: #33F568;
+  --ref-color-primary-300: #76FF9A;
+  --ref-color-primary-200: #B2FFC6;
+  --ref-color-primary-100: #D7FFE1;
+  --ref-color-primary-50: #EEFFF1;
+
+  /* Reference Colors - Information (Blue) */
+  --ref-color-info-950: #000D7A;
+  --ref-color-info-900: #0007B1;
+  --ref-color-info-800: #000BDA;
+  --ref-color-info-700: #000AFF;
+  --ref-color-info-600: #0F14FF;
+  --ref-color-info-500: #3747FF;
+  --ref-color-info-400: #7084FF;
+  --ref-color-info-300: #A4B5FF;
+  --ref-color-info-200: #CCD7FF;
+  --ref-color-info-100: #E4EAFF;
+  --ref-color-info-50: #F0F3FF;
+
+  /* Reference Colors - Erro (Red) */
+  --ref-color-erro-950: #520000;
+  --ref-color-erro-900: #940808;
+  --ref-color-erro-800: #B10000;
+  --ref-color-erro-700: #DB0000;
+  --ref-color-erro-600: #FF0000;
+  --ref-color-erro-500: #FF1F1F;
+  --ref-color-erro-400: #FF5454;
+  --ref-color-erro-300: #FF9292;
+  --ref-color-erro-200: #FFBFBF;
+  --ref-color-erro-100: #FFDCDC;
+  --ref-color-erro-50: #FFEFEF;
+
+  /* Reference Colors - Attention (Yellow) */
+  --ref-color-attention-950: #453803;
+  --ref-color-attention-900: #75650E;
+  --ref-color-attention-800: #8A7D09;
+  --ref-color-attention-700: #B1AA00;
+  --ref-color-attention-600: #FFAD0D;
+  --ref-color-attention-500: #D6F400;
+  --ref-color-attention-400: #D2FF0B;
+  --ref-color-attention-300: #D1FF3F;
+  --ref-color-attention-200: #DDFF85;
+  --ref-color-attention-100: #ECFFC0;
+  --ref-color-attention-50: #F8FFE7;
+
+  /* Reference Colors - Neutral (Grayscale) */
+  --ref-color-neutral-black: #000000;
+  --ref-color-neutral-950: #0A0A0A;
+  --ref-color-neutral-920: #161717;
+  --ref-color-neutral-900: #313131;
+  --ref-color-neutral-800: #383838;
+  --ref-color-neutral-700: #434343;
+  --ref-color-neutral-600: #5B5B5B;
+  --ref-color-neutral-500: #666666;
+  --ref-color-neutral-400: #818181;
+  --ref-color-neutral-300: #A4A4A4;
+  --ref-color-neutral-200: #C8C8C8;
+  --ref-color-neutral-100: #E3E3E3;
+  --ref-color-neutral-50: #F4F4F4;
+  --ref-color-neutral-white: #FFFFFF;
+
+  /* System Colors - Light Mode */
+  /* Background */
+  --sys-color-background: var(--ref-color-neutral-white);
+
+  /* Surface */
+  --sys-color-surface: rgba(0, 0, 0, 0.06);
+  --sys-color-surface-neutral: var(--ref-color-neutral-100);
+  --sys-color-surface-brand: var(--ref-color-primary-50);
+  --sys-color-surface-erro: var(--ref-color-erro-50);
+  --sys-color-surface-attention: var(--ref-color-attention-50);
+  --sys-color-surface-info: var(--ref-color-info-50);
+
+  /* Content */
+  --sys-color-content-primary: rgba(0, 0, 0, 0.9);
+  --sys-color-content-secondary: var(--ref-color-neutral-800);
+  --sys-color-content-erro: var(--ref-color-erro-800);
+  --sys-color-content-attention: var(--ref-color-attention-800);
+  --sys-color-content-info: var(--ref-color-info-800);
+  --sys-color-content-neutral: var(--ref-color-neutral-800);
+  --sys-color-content-reverse: var(--ref-color-neutral-white);
+  --sys-color-content-brand: var(--ref-color-primary-700);
+
+  /* Outlined */
+  --sys-color-outlined-one: var(--ref-color-neutral-400);
+  --sys-color-outlined-two: var(--ref-color-neutral-200);
+}
+
+
+
+
+
+

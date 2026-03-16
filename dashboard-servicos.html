@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Serviços - Mottu</title>
+    <link rel="stylesheet" href="design-system/colors.css">
+    <link rel="stylesheet" href="design-system/typography.css">
+    <link rel="stylesheet" href="design-system/layout.css">
+    <link rel="stylesheet" href="design-system/components.css">
+    <style>
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--spacing-xl);
+        }
+
+        .kpi-summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: var(--spacing-md);
+            margin-bottom: var(--spacing-xl);
+        }
+
+        .pareto-section {
+            background-color: var(--sys-color-surface-neutral);
+            border-radius: var(--border-radius-lg);
+            padding: var(--spacing-lg);
+            margin-bottom: var(--spacing-xl);
+        }
+
+        .pareto-list {
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-sm);
+            margin-top: var(--spacing-md);
+        }
+
+        .pareto-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: var(--spacing-sm) var(--spacing-md);
+            background-color: var(--sys-color-background);
+            border-radius: var(--border-radius-md);
+            border-left: 4px solid var(--ref-color-erro-500);
+        }
+
+        .pareto-item.warning {
+            border-left-color: var(--ref-color-attention-500);
+        }
+
+        .pareto-rank {
+            font-weight: 600;
+            color: var(--sys-color-content-secondary);
+            min-width: 30px;
+        }
+
+        .pareto-info {
+            flex: 1;
+            margin-left: var(--spacing-md);
+        }
+
+        .pareto-service-id {
+            font-weight: 500;
+            color: var(--sys-color-content-primary);
+        }
+
+        .pareto-details {
+            font-size: 12px;
+            color: var(--sys-color-content-secondary);
+            margin-top: 2px;
+        }
+
+        .pareto-score {
+            font-weight: 600;
+            color: var(--ref-color-erro-700);
+            min-width: 50px;
+            text-align: right;
+        }
+
+        .service-list {
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-md);
+        }
+
+        .service-indicators {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--spacing-sm);
+            margin-top: var(--spacing-sm);
+            font-size: 11px;
+        }
+
+        .indicator {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 6px;
+            background-color: var(--sys-color-surface-neutral);
+            border-radius: var(--border-radius-sm);
+            color: var(--sys-color-content-secondary);
+        }
+
+        .indicator.critical {
+            background-color: var(--ref-color-erro-100);
+            color: var(--ref-color-erro-800);
+        }
+
+        .indicator.warning {
+            background-color: var(--ref-color-attention-100);
+            color: var(--ref-color-attention-800);
+        }
+
+        .sla-timer {
+            font-family: 'Barlow', sans-serif;
+            font-size: 24px;
+            font-weight: 600;
+            line-height: 32px;
+        }
+
+        .sla-timer.critical {
+            color: var(--ref-color-erro-700);
+        }
+
+        .sla-timer.warning {
+            color: var(--ref-color-attention-700);
+        }
+
+        .sla-timer.ok {
+            color: var(--ref-color-primary-700);
+        }
+
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+        }
+
+        .sidebar-overlay.active {
+            display: block;
+        }
+
+        .sidebar {
+            position: fixed;
+            top: 0;
+            right: -500px;
+            width: 500px;
+            max-width: 90vw;
+            height: 100vh;
+            background-color: var(--sys-color-background);
+            box-shadow: -4px 0 15px rgba(0, 0, 0, 0.1);
+            transition: right 0.3s ease;
+            z-index: 1001;
+            overflow-y: auto;
+            padding: var(--spacing-xl);
+        }
+
+        .sidebar.active {
+            right: 0;
+        }
+
+        .sidebar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--spacing-xl);
+            padding-bottom: var(--spacing-lg);
+            border-bottom: 1px solid var(--sys-color-outlined-two);
+        }
+
+        .sidebar-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--sys-color-content-secondary);
+            padding: 0;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .sidebar-close:hover {
+            color: var(--sys-color-content-primary);
+        }
+
+        .sidebar-section {
+            margin-bottom: var(--spacing-xl);
+        }
+
+        .sidebar-section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--sys-color-content-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: var(--spacing-md);
+        }
+
+        .sidebar-detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: var(--spacing-sm) 0;
+            border-bottom: 1px solid var(--sys-color-outlined-two);
+        }
+
+        .sidebar-detail-label {
+            font-size: 14px;
+            color: var(--sys-color-content-secondary);
+        }
+
+        .sidebar-detail-value {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--sys-color-content-primary);
+            text-align: right;
+        }
+
+        .table th {
+            position: relative;
+            user-select: none;
+        }
+
+        .table th:nth-child(3) {
+            min-width: 200px;
+        }
+
+        .expand-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 4px 8px;
+            color: var(--sys-color-content-secondary);
+            font-size: 16px;
+            transition: transform 0.2s;
+        }
+
+        .expand-btn:hover {
+            color: var(--sys-color-content-primary);
+        }
+
+        .expand-btn.expanded {
+            transform: rotate(90deg);
+        }
+
+        .table-row-expanded {
+            display: none;
+        }
+
+        .table-row-expanded.active {
+            display: table-row;
+        }
+
+        .table-row-expanded td {
+            padding: var(--spacing-lg);
+            background-color: var(--sys-color-surface-neutral);
+        }
+
+        .expanded-content {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: var(--spacing-lg);
+        }
+
+        .expanded-section {
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-sm);
+        }
+
+        .expanded-label {
+            font-size: 11px;
+            color: var(--sys-color-content-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .expanded-value {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--sys-color-content-primary);
+        }
+
+        .table th span {
+            margin-left: 4px;
+            font-size: 10px;
+            opacity: 0.5;
+        }
+
+        .table th.sort-asc span::after {
+            content: ' ↑';
+            opacity: 1;
+        }
+
+        .table th.sort-desc span::after {
+            content: ' ↓';
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="dashboard-header">
+            <div>
+                <h1 class="headline-large">Painel de Serviços</h1>
+                <p class="body-medium" style="color: var(--sys-color-content-secondary); margin-top: var(--spacing-xs);">
+                    Monitoramento em tempo real dos serviços da operação
+                </p>
+            </div>
+            <a href="index.html" class="btn btn-secondary">Voltar</a>
+        </div>
+
+        <!-- KPIs Resumo -->
+        <div class="kpi-summary">
+            <div class="kpi-card">
+                <div class="kpi-value" style="color: var(--ref-color-erro-700);" id="total-criticos">0</div>
+                <div class="kpi-label">Serviços Críticos</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-value" id="sla-medio">0%</div>
+                <div class="kpi-label">SLA Médio</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-value" id="apropriacoes">0</div>
+                <div class="kpi-label">Apropriações</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-value" id="motos-patio">0</div>
+                <div class="kpi-label">Motos em Pátio</div>
+            </div>
+        </div>
+
+        <!-- Filtros Rápidos -->
+        <div class="filter-group">
+            <button class="filter-btn active" data-filter="all">Todos</button>
+            <button class="filter-btn" data-filter="criticos">Críticos</button>
+            <button class="filter-btn" data-filter="atraso">Em Atraso</button>
+            <button class="filter-btn" data-filter="sem-prestador">Sem Prestador Alocado</button>
+            <button class="filter-btn" data-filter="prestador-base">Prestador na Base</button>
+            <button class="filter-btn" data-filter="prestador-casa">Prestador em Casa</button>
+            <button class="filter-btn" data-filter="encaminhados">Serviços Encaminhados</button>
+            <button class="filter-btn" data-filter="iniciado-atendimento">Iniciado Atendimento</button>
+            <button class="filter-btn" data-filter="em-deslocamento">Em Deslocamento</button>
+        </div>
+
+        <!-- Tabela de Serviços -->
+        <div style="background-color: var(--sys-color-background); border-radius: var(--border-radius-lg); padding: var(--spacing-lg); margin-bottom: var(--spacing-xl);">
+            <h2 class="title-large mb-lg">Serviços</h2>
+            <div style="overflow-x: auto;">
+                <table class="table" id="servicos-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 40px;"></th>
+                            <th style="cursor: pointer;" onclick="ordenarTabela('criticidade')">
+                                Criticidade <span id="sort-criticidade">↕</span>
+                            </th>
+                            <th style="cursor: pointer;" onclick="ordenarTabela('tipo')">
+                                Tipo <span id="sort-tipo">↕</span>
+                            </th>
+                            <th style="cursor: pointer;" onclick="ordenarTabela('filial')">
+                                Filial <span id="sort-filial">↕</span>
+                            </th>
+                            <th style="cursor: pointer;" onclick="ordenarTabela('status')">
+                                Status <span id="sort-status">↕</span>
+                            </th>
+                            <th style="cursor: pointer;" onclick="ordenarTabela('tempoStatus')">
+                                Tempo no Status <span id="sort-tempoStatus">↕</span>
+                            </th>
+                            <th style="cursor: pointer;" onclick="ordenarTabela('tempoAteAceite')">
+                                Tempo até Aceite <span id="sort-tempoAteAceite">↕</span>
+                            </th>
+                            <th style="cursor: pointer;" onclick="ordenarTabela('tempoDeslocamento')">
+                                Tempo Deslocamento <span id="sort-tempoDeslocamento">↕</span>
+                            </th>
+                            <th style="cursor: pointer;" onclick="ordenarTabela('tempoAtendimento')">
+                                Tempo de Atendimento <span id="sort-tempoAtendimento">↕</span>
+                            </th>
+                            <th style="cursor: pointer;" onclick="ordenarTabela('distanciaBase')">
+                                Dist. até Base <span id="sort-distanciaBase">↕</span>
+                            </th>
+                            <th style="cursor: pointer;" onclick="ordenarTabela('distanciaCliente')">
+                                Dist. até Serviço <span id="sort-distanciaCliente">↕</span>
+                            </th>
+                            <th id="sla-column-header">SLA Restante</th>
+                            <th>Prestador</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="servicos-table-body">
+                        <!-- Preenchido via JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Painel Lateral de Detalhes -->
+    <div class="sidebar-overlay" id="sidebar-overlay" onclick="fecharSidebar()"></div>
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h2 class="headline-small" id="sidebar-title">Detalhes do Serviço</h2>
+            <button class="sidebar-close" onclick="fecharSidebar()">&times;</button>
+        </div>
+        <div id="sidebar-content"></div>
+    </div>
+
+    <script src="assets/data.js"></script>
+    <script>
+        let servicosFiltrados = [...mockData.servicos];
+
+        let ordenacaoAtual = { coluna: 'criticidade', direcao: 'desc' };
+        let servicosParaTabela = [...mockData.servicos].sort((a, b) => b.criticidade - a.criticidade);
+
+        // Atualizar KPIs
+        function atualizarKPIs() {
+            const criticos = mockData.servicos.filter(s => s.status === 'critico' || s.slaRestante < 30).length;
+            
+            // SLA médio: < 90 min na rua e < 180 min em casa (excluindo Inadimplência e Pátio)
+            const servicosComSLA = mockData.servicos.filter(s => s.tipo !== 'Inadimplência' && s.tipo !== 'Pátio');
+            const slaTotal = servicosComSLA.reduce((acc, s) => {
+                const slaMaximo = s.enderecoTag === 'casa' ? 180 : 90;
+                const slaPercent = (s.slaRestante / slaMaximo) * 100;
+                return acc + Math.max(0, Math.min(100, slaPercent));
+            }, 0);
+            const slaMedio = servicosComSLA.length > 0 ? (slaTotal / servicosComSLA.length).toFixed(0) : 0;
+
+            document.getElementById('total-criticos').textContent = criticos;
+            document.getElementById('sla-medio').textContent = slaMedio + '%';
+            document.getElementById('apropriacoes').textContent = '632';
+            document.getElementById('motos-patio').textContent = '367';
+        }
+
+        // Função para calcular tempo no status
+        function calcularTempoNoStatus(servico) {
+            // Tempo no status baseado no status atual
+            const tempos = {
+                'nao-encaminhado': servico.tempoAteAceite || 0,
+                'nao-aceito': servico.tempoAteAceite || 0,
+                'em-andamento': servico.tempoAtendimento || servico.tempoDeslocamento || 0,
+                'parado': servico.tempoAteAceite || 0,
+                'critico': servico.tempoAteAceite || 0
+            };
+            return tempos[servico.status] || 0;
+        }
+
+        // Ordenar tabela
+        function ordenarTabela(coluna) {
+            if (ordenacaoAtual.coluna === coluna) {
+                ordenacaoAtual.direcao = ordenacaoAtual.direcao === 'asc' ? 'desc' : 'asc';
+            } else {
+                ordenacaoAtual.coluna = coluna;
+                ordenacaoAtual.direcao = 'asc';
+            }
+
+            servicosParaTabela.sort((a, b) => {
+                let valorA, valorB;
+
+                switch(coluna) {
+                    case 'criticidade':
+                        valorA = a.criticidade;
+                        valorB = b.criticidade;
+                        break;
+                    case 'tipo':
+                        valorA = a.tipo;
+                        valorB = b.tipo;
+                        break;
+                    case 'filial':
+                        valorA = a.filialNome;
+                        valorB = b.filialNome;
+                        break;
+                    case 'status':
+                        valorA = a.status;
+                        valorB = b.status;
+                        break;
+                    case 'tempoStatus':
+                        valorA = calcularTempoNoStatus(a);
+                        valorB = calcularTempoNoStatus(b);
+                        break;
+                    case 'tempoAteAceite':
+                        valorA = a.tempoAteAceite;
+                        valorB = b.tempoAteAceite;
+                        break;
+                    case 'tempoDeslocamento':
+                        valorA = a.tempoDeslocamento || 0;
+                        valorB = b.tempoDeslocamento || 0;
+                        break;
+                    case 'tempoAtendimento':
+                        valorA = a.tempoAtendimento || 0;
+                        valorB = b.tempoAtendimento || 0;
+                        break;
+                    case 'distanciaBase':
+                        valorA = a.distanciaBase;
+                        valorB = b.distanciaBase;
+                        break;
+                    case 'distanciaCliente':
+                        valorA = a.distanciaCliente;
+                        valorB = b.distanciaCliente;
+                        break;
+                    default:
+                        return 0;
+                }
+
+                if (typeof valorA === 'string') {
+                    return ordenacaoAtual.direcao === 'asc' 
+                        ? valorA.localeCompare(valorB)
+                        : valorB.localeCompare(valorA);
+                } else {
+                    return ordenacaoAtual.direcao === 'asc' 
+                        ? valorA - valorB
+                        : valorB - valorA;
+                }
+            });
+
+            // Atualizar indicadores de ordenação
+            document.querySelectorAll('#servicos-table th').forEach(th => {
+                th.classList.remove('sort-asc', 'sort-desc');
+            });
+            const thAtual = document.querySelector(`#servicos-table th[onclick*="${coluna}"]`);
+            if (thAtual) {
+                thAtual.classList.add(ordenacaoAtual.direcao === 'asc' ? 'sort-asc' : 'sort-desc');
+            }
+
+            renderizarTabela();
+        }
+
+        // Renderizar Tabela
+        function renderizarTabela() {
+            const tbody = document.getElementById('servicos-table-body');
+            tbody.innerHTML = '';
+
+            servicosParaTabela.forEach(servico => {
+                const row = document.createElement('tr');
+                const rowExpanded = document.createElement('tr');
+                rowExpanded.className = 'table-row-expanded';
+                rowExpanded.id = `expanded-${servico.id}`;
+                
+                const tempoNoStatus = calcularTempoNoStatus(servico);
+                const slaClass = servico.slaRestante < 15 ? 'critical' : servico.slaRestante < 60 ? 'warning' : 'ok';
+                const slaColor = servico.slaRestante < 15 ? 'var(--ref-color-erro-700)' : servico.slaRestante < 60 ? 'var(--ref-color-attention-700)' : 'var(--ref-color-primary-700)';
+
+                let slaCell;
+                if (servico.tipo === 'Pátio') {
+                    slaCell = `<td style="font-weight: 600; color: ${slaColor};">${servico.diasEmPatio || 0} dias em pátio</td>`;
+                } else if (servico.tipo === 'Inadimplência') {
+                    slaCell = `<td style="font-weight: 600; color: ${slaColor};">${servico.diasEmInadimplencia || 0} dias em inadimplência</td>`;
+                } else {
+                    slaCell = `<td style="font-weight: 600; color: ${slaColor};">${servico.slaRestante}min</td>`;
+                }
+
+                const indicadores = [];
+                if (servico.prestadorOffline) indicadores.push('<span class="badge badge-critical">Prestador Offline</span>');
+                if (servico.rotaContraria) indicadores.push('<span class="badge badge-warning">Rota Contrária</span>');
+                if (servico.prestadorEmCasa) indicadores.push('<span class="badge badge-warning">Prestador em Casa</span>');
+                if (!servico.prestador) indicadores.push('<span class="badge badge-critical">Sem Prestador</span>');
+
+                row.innerHTML = `
+                    <td>
+                        <button class="expand-btn" onclick="toggleExpand('${servico.id}')" id="btn-${servico.id}">▶</button>
+                    </td>
+                    <td style="font-weight: 600; color: ${servico.criticidade >= 90 ? 'var(--ref-color-erro-700)' : servico.criticidade >= 70 ? 'var(--ref-color-attention-700)' : 'var(--sys-color-content-primary)'};">${servico.criticidade}</td>
+                    <td>${servico.tipo}</td>
+                    <td>${servico.filialNome}</td>
+                    <td><span class="badge ${obterStatusBadgeClass(servico.status)}">${obterStatusTexto(servico.status)}</span></td>
+                    <td>${tempoNoStatus}min</td>
+                    <td>${servico.tempoAteAceite}min</td>
+                    <td>${servico.tempoDeslocamento || 0}min</td>
+                    <td>${servico.tempoAtendimento || 0}min</td>
+                    <td>${formatarDistancia(servico.distanciaBase)}</td>
+                    <td>${formatarDistancia(servico.distanciaCliente)}</td>
+                    ${slaCell}
+                    <td>${servico.prestadorNome || '<span style="color: var(--ref-color-erro-700);">Sem prestador</span>'}</td>
+                    <td>
+                        <button class="btn btn-sm btn-outline" onclick="abrirDetalhes('${servico.id}')">Detalhes</button>
+                    </td>
+                `;
+
+                rowExpanded.innerHTML = `
+                    <td colspan="14">
+                        <div class="expanded-content">
+                            <div class="expanded-section">
+                                <div class="expanded-label">ID do Serviço</div>
+                                <div class="expanded-value">${servico.id}</div>
+                                <div class="expanded-label">Endereço</div>
+                                <div class="expanded-value">${servico.endereco}</div>
+                                <div class="expanded-label">Tag</div>
+                                <div class="expanded-value"><span class="tag tag-${servico.enderecoTag}">${servico.enderecoTag}</span></div>
+                            </div>
+                            <div class="expanded-section">
+                                <div class="expanded-label">Criticidade</div>
+                                <div class="expanded-value" style="font-size: 24px; font-weight: 600; color: ${servico.criticidade >= 90 ? 'var(--ref-color-erro-700)' : servico.criticidade >= 70 ? 'var(--ref-color-attention-700)' : 'var(--sys-color-content-primary)'};">${servico.criticidade}</div>
+                                <div class="expanded-label">${servico.tipo === 'Pátio' ? 'Dias em Pátio' : servico.tipo === 'Inadimplência' ? 'Dias em Inadimplência' : 'SLA Restante'}</div>
+                                <div class="expanded-value" style="font-size: 20px; font-weight: 600; color: ${slaColor};">
+                                    ${servico.tipo === 'Pátio' ? (servico.diasEmPatio || 0) + ' dias' : servico.tipo === 'Inadimplência' ? (servico.diasEmInadimplencia || 0) + ' dias' : servico.slaRestante + 'min'}
+                                </div>
+                                ${indicadores.length > 0 ? `
+                                <div class="expanded-label">Indicadores</div>
+                                <div style="display: flex; flex-wrap: wrap; gap: var(--spacing-xs);">${indicadores.join('')}</div>
+                                ` : ''}
+                            </div>
+                            <div class="expanded-section">
+                                <div class="expanded-label">Ações Rápidas</div>
+                                <div style="display: flex; flex-direction: column; gap: var(--spacing-xs);">
+                                    ${servico.prestador ? '<button class="btn btn-sm btn-outline" onclick="trocarPrestador(\'' + servico.id + '\')">Trocar Prestador</button>' : '<button class="btn btn-sm btn-primary" onclick="encaminharServico(\'' + servico.id + '\')">Encaminhar</button>'}
+                                    <button class="btn btn-sm btn-secondary" onclick="chamarSupervisor('${servico.id}')">Chamar Supervisor</button>
+                                    <button class="btn btn-sm btn-outline" onclick="abrirDetalhes('${servico.id}')">Ver Detalhes Completos</button>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                `;
+
+                tbody.appendChild(row);
+                tbody.appendChild(rowExpanded);
+            });
+        }
+
+        function toggleExpand(servicoId) {
+            const expandedRow = document.getElementById(`expanded-${servicoId}`);
+            const btn = document.getElementById(`btn-${servicoId}`);
+            
+            if (expandedRow.classList.contains('active')) {
+                expandedRow.classList.remove('active');
+                btn.classList.remove('expanded');
+            } else {
+                expandedRow.classList.add('active');
+                btn.classList.add('expanded');
+            }
+        }
+
+
+        // Filtros
+        document.querySelectorAll('.filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+
+                const filter = btn.dataset.filter;
+                
+                if (filter === 'all') {
+                    servicosFiltrados = [...mockData.servicos];
+                } else if (filter === 'criticos') {
+                    servicosFiltrados = mockData.servicos.filter(s => s.status === 'critico' || s.criticidade >= 90);
+                } else if (filter === 'atraso') {
+                    servicosFiltrados = mockData.servicos.filter(s => s.slaRestante < 30);
+                } else if (filter === 'sem-prestador') {
+                    servicosFiltrados = mockData.servicos.filter(s => !s.prestador);
+                } else if (filter === 'prestador-offline') {
+                    servicosFiltrados = mockData.servicos.filter(s => s.prestadorOffline);
+                } else if (filter === 'prestador-base') {
+                    servicosFiltrados = mockData.servicos.filter(s => s.prestador && s.distanciaBase < 1);
+                } else if (filter === 'prestador-casa') {
+                    servicosFiltrados = mockData.servicos.filter(s => s.prestadorEmCasa);
+                } else if (filter === 'encaminhados') {
+                    servicosFiltrados = mockData.servicos.filter(s => s.status === 'nao-aceito' || s.status === 'em-andamento');
+                } else if (filter === 'iniciado-atendimento') {
+                    servicosFiltrados = mockData.servicos.filter(s => s.status === 'em-andamento' && s.tempoAteInicio > 0);
+                } else if (filter === 'em-deslocamento') {
+                    servicosFiltrados = mockData.servicos.filter(s => s.status === 'em-andamento' && s.tempoAteInicio > 0 && s.distanciaCliente > 0);
+                }
+
+                servicosParaTabela = [...servicosFiltrados];
+                renderizarTabela();
+            });
+        });
+
+        // Timer regressivo
+        function atualizarTimers() {
+            document.querySelectorAll('.sla-timer').forEach(timer => {
+                let minutos = parseInt(timer.dataset.sla);
+                if (minutos > 0) {
+                    minutos--;
+                    timer.dataset.sla = minutos;
+                    timer.textContent = minutos + 'min';
+                    
+                    if (minutos < 15) {
+                        timer.className = 'sla-timer critical';
+                    } else if (minutos < 60) {
+                        timer.className = 'sla-timer warning';
+                    } else {
+                        timer.className = 'sla-timer ok';
+                    }
+                }
+            });
+        }
+
+        // Painel Lateral de Detalhes
+        function abrirDetalhes(servicoId) {
+            const servico = mockData.servicos.find(s => s.id === servicoId);
+            if (!servico) return;
+
+            document.getElementById('sidebar-title').textContent = servico.id + ' - ' + servico.tipo;
+            const sidebarContent = document.getElementById('sidebar-content');
+            
+            sidebarContent.innerHTML = `
+                <div class="sidebar-section">
+                    <div class="sidebar-section-title">Informações Básicas</div>
+                    <div class="sidebar-detail-row">
+                        <span class="sidebar-detail-label">ID do Serviço</span>
+                        <span class="sidebar-detail-value">${servico.id}</span>
+                    </div>
+                    <div class="sidebar-detail-row">
+                        <span class="sidebar-detail-label">Tipo</span>
+                        <span class="sidebar-detail-value">${servico.tipo}</span>
+                    </div>
+                    <div class="sidebar-detail-row">
+                        <span class="sidebar-detail-label">Status</span>
+                        <span class="sidebar-detail-value"><span class="badge ${obterStatusBadgeClass(servico.status)}">${obterStatusTexto(servico.status)}</span></span>
+                    </div>
+                    <div class="sidebar-detail-row">
+                        <span class="sidebar-detail-label">Filial</span>
+                        <span class="sidebar-detail-value">${servico.filialNome} (${servico.filial})</span>
+                    </div>
+                    <div class="sidebar-detail-row">
+                        <span class="sidebar-detail-label">Endereço</span>
+                        <span class="sidebar-detail-value">${servico.endereco}</span>
+                    </div>
+                    <div class="sidebar-detail-row">
+                        <span class="sidebar-detail-label">Tag Endereço</span>
+                        <span class="sidebar-detail-value"><span class="tag tag-${servico.enderecoTag}">${servico.enderecoTag}</span></span>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <div class="sidebar-section-title">Prestador</div>
+                    <div class="sidebar-detail-row">
+                        <span class="sidebar-detail-label">Prestador Alocado</span>
+                        <span class="sidebar-detail-value">${servico.prestadorNome || 'Sem prestador'}</span>
+                    </div>
+                    ${servico.prestador ? `
+                    <div class="sidebar-detail-row">
+                        <span class="sidebar-detail-label">ID Prestador</span>
+                        <span class="sidebar-detail-value">${servico.prestador}</span>
+                    </div>
+                    ` : ''}
+                    <div class="sidebar-detail-row">
+                        <span class="sidebar-detail-label">Prestador Offline</span>
+                        <span class="sidebar-detail-value"><span class="badge ${servico.prestadorOffline ? 'badge-critical' : 'badge-success'}">${servico.prestadorOffline ? 'Sim' : 'Não'}</span></span>
+                    </div>
+                    <div class="sidebar-detail-row">
+                        <span class="sidebar-detail-label">Prestador em Casa</span>
+                        <span class="sidebar-detail-value"><span class="badge ${servico.prestadorEmCasa ? 'badge-warning' : 'badge-success'}">${servico.prestadorEmCasa ? 'Sim' : 'Não'}</span></span>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <div class="sidebar-section-title">SLA e Tempos</div>
+                    <div class="sidebar-detail-row">
+                        <span class="sidebar-detail-label">${servico.tipo === 'Pátio' ? 'Dias em Pátio' : servico.tipo === 'Inadimplência' ? 'Dias em Inadimplência' : 'SLA Restante'}</span>
+                        <span class="sidebar-detail-value" style="color: ${servico.slaRestante < 15 ? 'var(--ref-color-erro-700)' : servico.slaRestante < 60 ? 'var(--ref-color-attention-700)' : 'var(--ref-color-primary-700)'}; font-weight: 600;">
+                            ${servico.tipo === 'Pátio' ? (servico.diasEmPatio || 0) + ' dias' : servico.tipo === 'Inadimplência' ? (servico.diasEmInadimplencia || 0) + ' dias' : servico.slaRestante + 'min'}
+                        </span>
+                    </div>
+                    <div class="sidebar-detail-row">
+                        <span class="sidebar-detail-label">Tempo até Aceite</span>
+                        <span class="sidebar-detail-value">${servico.tempoAteAceite}min</span>
+                    </div>
+                    <div class="sidebar-detail-row">
+                        <span class="sidebar-detail-label">Tempo até Início Deslocamento</span>
+                        <span class="sidebar-detail-value">${servico.tempoAteInicio}min</span>
+                    </div>
+                    <div class="sidebar-detail-row">
+                        <span class="sidebar-detail-label">Tempo Parado</span>
+                        <span class="sidebar-detail-value" style="color: ${servico.tempoParado > 60 ? 'var(--ref-color-erro-700)' : 'var(--sys-color-content-primary)'};">${servico.tempoParado}min</span>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <div class="sidebar-section-title">Criticidade e Risco</div>
+                    <div class="sidebar-detail-row">
+                        <span class="sidebar-detail-label">Criticidade (Score)</span>
+                        <span class="sidebar-detail-value" style="color: ${servico.criticidade >= 90 ? 'var(--ref-color-erro-700)' : servico.criticidade >= 70 ? 'var(--ref-color-attention-700)' : 'var(--sys-color-content-primary)'}; font-weight: 600; font-size: 18px;">${servico.criticidade}</span>
+                    </div>
+                    <div class="sidebar-detail-row">
+                        <span class="sidebar-detail-label">Rota Contrária Detectada</span>
+                        <span class="sidebar-detail-value"><span class="badge ${servico.rotaContraria ? 'badge-warning' : 'badge-success'}">${servico.rotaContraria ? 'Sim' : 'Não'}</span></span>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <div class="sidebar-section-title">Distâncias</div>
+                    <div class="sidebar-detail-row">
+                        <span class="sidebar-detail-label">Distância até a Base</span>
+                        <span class="sidebar-detail-value">${formatarDistancia(servico.distanciaBase)}</span>
+                    </div>
+                    <div class="sidebar-detail-row">
+                        <span class="sidebar-detail-label">Distância até o Serviço</span>
+                        <span class="sidebar-detail-value">${formatarDistancia(servico.distanciaCliente)}</span>
+                    </div>
+                </div>
+
+                <div style="margin-top: var(--spacing-xl); padding-top: var(--spacing-lg); border-top: 1px solid var(--sys-color-outlined-two);">
+                    <div style="display: flex; flex-direction: column; gap: var(--spacing-sm);">
+                        ${servico.prestador ? '<button class="btn btn-primary" onclick="trocarPrestador(\'' + servico.id + '\'); fecharSidebar();">Trocar Prestador</button>' : '<button class="btn btn-primary" onclick="encaminharServico(\'' + servico.id + '\'); fecharSidebar();">Encaminhar Serviço</button>'}
+                        <button class="btn btn-secondary" onclick="chamarSupervisor('${servico.id}'); fecharSidebar();">Chamar Supervisor</button>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('sidebar-overlay').classList.add('active');
+            document.getElementById('sidebar').classList.add('active');
+        }
+
+        function fecharSidebar() {
+            document.getElementById('sidebar-overlay').classList.remove('active');
+            document.getElementById('sidebar').classList.remove('active');
+        }
+
+        function trocarPrestador(servicoId) {
+            alert('Funcionalidade: Trocar prestador do serviço ' + servicoId);
+            // Aqui seria a lógica para trocar prestador
+        }
+
+        function encaminharServico(servicoId) {
+            alert('Funcionalidade: Encaminhar serviço ' + servicoId);
+            // Aqui seria a lógica para encaminhar serviço
+        }
+
+        function chamarSupervisor(servicoId) {
+            alert('Funcionalidade: Chamar supervisor para o serviço ' + servicoId);
+            // Aqui seria a lógica para chamar supervisor
+        }
+
+        // Fechar sidebar ao pressionar ESC
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                fecharSidebar();
+            }
+        });
+
+        // Inicialização
+        atualizarKPIs();
+        // Marcar ordenação inicial
+        document.querySelector('#servicos-table th[onclick*="criticidade"]').classList.add('sort-desc');
+        renderizarTabela();
+        setInterval(atualizarTimers, 60000); // Atualiza a cada minuto
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Clusters - Mottu</title>
+    <link rel="stylesheet" href="design-system/colors.css">
+    <link rel="stylesheet" href="design-system/typography.css">
+    <link rel="stylesheet" href="design-system/layout.css">
+    <link rel="stylesheet" href="design-system/components.css">
+    <style>
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--spacing-xl);
+        }
+
+        .cluster-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: var(--spacing-xl);
+            margin-bottom: var(--spacing-xl);
+        }
+
+        .cluster-card {
+            background-color: var(--sys-color-background);
+            border: 1px solid var(--sys-color-outlined-two);
+            border-left: 4px solid var(--ref-color-primary-500);
+            border-radius: var(--border-radius-lg);
+            padding: var(--spacing-xl);
+            transition: all 0.2s;
+        }
+
+        .cluster-card:hover {
+            box-shadow: var(--shadow-md);
+        }
+
+        .cluster-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: var(--spacing-lg);
+        }
+
+        .cluster-kpis {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: var(--spacing-md);
+            margin-bottom: var(--spacing-lg);
+        }
+
+        .cluster-top-filiais {
+            margin-top: var(--spacing-lg);
+        }
+
+        .top-filial-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: var(--spacing-sm) var(--spacing-md);
+            background-color: var(--sys-color-surface-neutral);
+            border-radius: var(--border-radius-md);
+            margin-bottom: var(--spacing-xs);
+        }
+
+        .capacidade-bar {
+            height: 8px;
+            background-color: var(--sys-color-surface-neutral);
+            border-radius: var(--border-radius-sm);
+            overflow: hidden;
+            margin-top: var(--spacing-xs);
+        }
+
+        .capacidade-fill {
+            height: 100%;
+            background-color: var(--ref-color-primary-500);
+            transition: width 0.3s;
+        }
+
+        .capacidade-fill.warning {
+            background-color: var(--ref-color-attention-500);
+        }
+
+        .capacidade-fill.critical {
+            background-color: var(--ref-color-erro-500);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="dashboard-header">
+            <div>
+                <h1 class="headline-large">Painel de Clusters</h1>
+                <p class="body-medium" style="color: var(--sys-color-content-secondary); margin-top: var(--spacing-xs);">
+                    Visão macro regional da operação
+                </p>
+            </div>
+            <a href="index.html" class="btn btn-secondary">Voltar</a>
+        </div>
+
+        <!-- Grid de Clusters -->
+        <div class="cluster-grid" id="cluster-grid"></div>
+    </div>
+
+    <script src="assets/data.js"></script>
+    <script>
+        // Renderizar Clusters
+        function renderizarClusters() {
+            const grid = document.getElementById('cluster-grid');
+            grid.innerHTML = '';
+
+            mockData.clusters.forEach(cluster => {
+                const card = document.createElement('div');
+                card.className = 'cluster-card';
+
+                const slaColor = cluster.slaCumprido >= 90 ? 'var(--ref-color-primary-700)' : cluster.slaCumprido >= 80 ? 'var(--ref-color-attention-700)' : 'var(--ref-color-erro-700)';
+                const capacidadeColor = cluster.capacidadePercent >= 90 ? 'var(--ref-color-primary-700)' : cluster.capacidadePercent >= 70 ? 'var(--ref-color-attention-700)' : 'var(--ref-color-erro-700)';
+                const capacidadeClass = cluster.capacidadePercent >= 90 ? '' : cluster.capacidadePercent >= 70 ? 'warning' : 'critical';
+
+                card.innerHTML = `
+                    <div class="cluster-header">
+                        <div>
+                            <h2 class="headline-small">${cluster.nome}</h2>
+                            <p class="body-small" style="color: var(--sys-color-content-secondary); margin-top: 2px;">
+                                ${cluster.filiais.length} filiais
+                            </p>
+                        </div>
+                        <div class="badge ${cluster.scoreSaude >= 85 ? 'badge-success' : cluster.scoreSaude >= 70 ? 'badge-warning' : 'badge-critical'}">
+                            Score: ${cluster.scoreSaude}
+                        </div>
+                    </div>
+
+                    <div class="cluster-kpis" style="grid-template-columns: repeat(3, 1fr);">
+                        <div class="kpi-card">
+                            <div class="kpi-value" style="color: ${slaColor};">${cluster.slaCumprido.toFixed(1)}%</div>
+                            <div class="kpi-label">% SLA Cumprido</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-value" style="color: var(--ref-color-erro-700);">${cluster.servicosCriticos}</div>
+                            <div class="kpi-label">Serviços Críticos (Total Cluster)</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-value">${cluster.prestadoresAtivos}/${cluster.prestadoresIdeal}</div>
+                            <div class="kpi-label">Prestadores Ativos vs Ideal</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-value" style="color: ${capacidadeColor};">${cluster.capacidadePercent}%</div>
+                            <div class="kpi-label">Capacidade Prevista vs Demanda</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-value" style="color: ${cluster.recolhimentosPendentes > 30 ? 'var(--ref-color-attention-700)' : 'var(--sys-color-content-primary)'};">${cluster.recolhimentosPendentes}</div>
+                            <div class="kpi-label">Recolhimentos Pendentes</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-value" style="color: ${cluster.patioDiasMedio > 3 ? 'var(--ref-color-attention-700)' : 'var(--sys-color-content-primary)'};">${cluster.patioDiasMedio.toFixed(1)}</div>
+                            <div class="kpi-label">Pátio (Dias Médio)</div>
+                        </div>
+                        <div class="kpi-card">
+                            <div class="kpi-value" style="color: ${cluster.scoreSaude >= 85 ? 'var(--ref-color-primary-700)' : cluster.scoreSaude >= 70 ? 'var(--ref-color-attention-700)' : 'var(--ref-color-erro-700)'};">${cluster.scoreSaude}</div>
+                            <div class="kpi-label">Saúde Geral do Cluster (Score)</div>
+                        </div>
+                    </div>
+
+                    <!-- Capacidade Real (considerando jornada) -->
+                    <div style="margin-bottom: var(--spacing-lg); padding: var(--spacing-md); background-color: var(--sys-color-surface-neutral); border-radius: var(--border-radius-md);">
+                        <h3 class="title-medium mb-md">Capacidade Real (Considerando Jornada)</h3>
+                        <div style="display: flex; justify-content: space-between; margin-bottom: var(--spacing-xs);">
+                            <span class="body-small">Capacidade vs Demanda</span>
+                            <span class="body-small" style="font-weight: 500;">${cluster.capacidadePercent}%</span>
+                        </div>
+                        <div class="capacidade-bar">
+                            <div class="capacidade-fill ${capacidadeClass}" style="width: ${cluster.capacidadePercent}%"></div>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; margin-top: var(--spacing-xs); font-size: 11px; color: var(--sys-color-content-secondary);">
+                            <span>${cluster.horasDisponiveis}h disponíveis</span>
+                            <span>${cluster.horasNecessarias}h necessárias</span>
+                        </div>
+                        ${cluster.horasNecessarias > cluster.horasDisponiveis ? `
+                        <div style="margin-top: var(--spacing-sm); padding: var(--spacing-sm); background-color: var(--ref-color-attention-50); border-left: 4px solid var(--ref-color-attention-500); border-radius: var(--border-radius-sm);">
+                            <div style="font-size: 12px; color: var(--ref-color-attention-800);">
+                                ⚠️ Déficit de ${(cluster.horasNecessarias - cluster.horasDisponiveis).toFixed(0)}h. Prestadores podem sair antes de concluir tarefas.
+                            </div>
+                        </div>
+                        ` : ''}
+                    </div>
+
+                    <!-- Serviços Críticos por Filial -->
+                    <div style="margin-bottom: var(--spacing-lg);">
+                        <h3 class="title-medium mb-md">Serviços Críticos por Filial do Cluster</h3>
+                        ${cluster.filiais.map(fid => {
+                            const filial = mockData.filiais.find(f => f.id === fid);
+                            if (!filial) return '';
+                            return `
+                                <div class="top-filial-item" style="border-left: 4px solid ${filial.servicosCriticos >= 3 ? 'var(--ref-color-erro-500)' : filial.servicosCriticos >= 1 ? 'var(--ref-color-attention-500)' : 'var(--ref-color-primary-500)'};">
+                                    <div>
+                                        <div style="font-weight: 500;">${filial.nome}</div>
+                                        <div style="font-size: 11px; color: var(--sys-color-content-secondary); margin-top: 2px;">
+                                            SLA: ${filial.slaCumprido.toFixed(1)}% • Score: ${filial.scoreSaude}
+                                        </div>
+                                    </div>
+                                    <div class="badge ${filial.servicosCriticos >= 3 ? 'badge-critical' : filial.servicosCriticos >= 1 ? 'badge-warning' : 'badge-success'}">${filial.servicosCriticos} críticos</div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+
+                    <div class="cluster-top-filiais">
+                        <h3 class="title-medium mb-md">Top Filiais Críticas (Ranking)</h3>
+                        ${cluster.topFiliaisCriticas.map((f, idx) => {
+                            const filial = mockData.filiais.find(fil => fil.id === f.id);
+                            return `
+                                <div class="top-filial-item">
+                                    <div>
+                                        <div style="font-weight: 500;">#${idx + 1} ${f.nome}</div>
+                                        <div style="font-size: 11px; color: var(--sys-color-content-secondary); margin-top: 2px;">
+                                            SLA: ${filial ? filial.slaCumprido.toFixed(1) + '%' : 'N/A'} • Score: ${filial ? filial.scoreSaude : 'N/A'} • ${filial ? filial.servicosCriticos : f.servicosCriticos} críticos
+                                        </div>
+                                    </div>
+                                    <div class="badge badge-critical">${f.servicosCriticos} críticos</div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                    
+                    <div style="margin-top: var(--spacing-lg); padding: var(--spacing-md); background-color: var(--sys-color-surface-neutral); border-radius: var(--border-radius-md);">
+                        <div style="font-size: 12px; color: var(--sys-color-content-secondary); margin-bottom: var(--spacing-xs);">
+                            <strong>Curva ABC:</strong> ${cluster.topFiliaisCriticas.length} filiais concentram ${cluster.topFiliaisCriticas.reduce((acc, f) => acc + f.servicosCriticos, 0)} dos ${cluster.servicosCriticos} serviços críticos do cluster
+                        </div>
+                        <div style="font-size: 11px; color: var(--sys-color-content-secondary);">
+                            ${((cluster.topFiliaisCriticas.reduce((acc, f) => acc + f.servicosCriticos, 0) / cluster.servicosCriticos) * 100).toFixed(0)}% dos problemas vêm dessas filiais
+                        </div>
+                    </div>
+                    
+                    ${cluster.filiais.filter(fid => {
+                        const filial = mockData.filiais.find(f => f.id === fid);
+                        if (!filial) return false;
+                        const prestadoresAtivos = filial.prestadoresAtivos || 0;
+                        const prestadoresIdeal = filial.prestadoresIdeal || 0;
+                        const capacidadePercent = prestadoresIdeal > 0 ? (prestadoresAtivos / prestadoresIdeal) * 100 : 0;
+                        return capacidadePercent < 70;
+                    }).length > 0 ? `
+                    <div style="margin-top: var(--spacing-lg);">
+                        <h3 class="title-medium mb-md">Filiais com Capacidade Colapsada</h3>
+                        <div style="font-size: 12px; color: var(--sys-color-content-secondary); margin-bottom: var(--spacing-sm);">
+                            Prestadores podem sair antes de concluir tarefas
+                        </div>
+                        ${cluster.filiais.filter(fid => {
+                            const filial = mockData.filiais.find(f => f.id === fid);
+                            if (!filial) return false;
+                            const prestadoresAtivos = filial.prestadoresAtivos || 0;
+                            const prestadoresIdeal = filial.prestadoresIdeal || 0;
+                            const capacidadePercent = prestadoresIdeal > 0 ? (prestadoresAtivos / prestadoresIdeal) * 100 : 0;
+                            return capacidadePercent < 70;
+                        }).map(fid => {
+                            const filial = mockData.filiais.find(f => f.id === fid);
+                            const prestadoresAtivos = filial.prestadoresAtivos || 0;
+                            const prestadoresIdeal = filial.prestadoresIdeal || 0;
+                            const capacidadePercent = prestadoresIdeal > 0 ? (prestadoresAtivos / prestadoresIdeal) * 100 : 0;
+                            return `
+                                <div class="top-filial-item" style="border-left: 4px solid var(--ref-color-erro-500);">
+                                    <div>
+                                        <div style="font-weight: 500;">${filial.nome}</div>
+                                        <div style="font-size: 11px; color: var(--sys-color-content-secondary); margin-top: 2px;">
+                                            Prestadores: ${prestadoresAtivos}/${prestadoresIdeal} (${capacidadePercent.toFixed(0)}%) • Prestadores podem sair antes de concluir tarefas
+                                        </div>
+                                    </div>
+                                    <div class="badge badge-critical">${capacidadePercent.toFixed(0)}%</div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+                    ` : ''}
+
+                    <!-- Ações Possíveis -->
+                    <div style="margin-top: var(--spacing-lg); padding: var(--spacing-md); background-color: var(--sys-color-surface-neutral); border-radius: var(--border-radius-md);">
+                        <h3 class="title-medium mb-md">Ações Possíveis</h3>
+                        <div style="display: flex; gap: var(--spacing-sm); flex-wrap: wrap;">
+                            <button class="btn btn-sm btn-primary" onclick="rebalancearPrestadores('${cluster.id}')">Rebalancear Prestadores entre Filiais</button>
+                            <button class="btn btn-sm btn-outline" onclick="sinalizarVaga('${cluster.id}')">Sinalizar Vaga Aberta (Contratação)</button>
+                            <button class="btn btn-sm btn-secondary" onclick="redistribuirServicos('${cluster.id}')">Redistribuir Serviços entre Filiais Vizinhas</button>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // Ações possíveis
+        function rebalancearPrestadores(clusterId) {
+            alert(`Rebalancear prestadores no cluster ${clusterId}`);
+            // Implementar lógica de rebalanceamento
+        }
+
+        function sinalizarVaga(clusterId) {
+            alert(`Sinalizar vaga aberta no cluster ${clusterId}`);
+            // Implementar lógica de sinalização de vaga
+        }
+
+        function redistribuirServicos(clusterId) {
+            alert(`Redistribuir serviços entre filiais vizinhas do cluster ${clusterId}`);
+            // Implementar lógica de redistribuição
+        }
+
+        // Inicialização
+        renderizarClusters();
+    </script>
+</body>
+</html>
+

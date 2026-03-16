@@ -1,0 +1,199 @@
+/* Design System Mottu - Tipografia */
+
+@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap');
+
+:root {
+  font-family: 'Barlow', sans-serif;
+}
+
+/* Display Styles */
+.display-large {
+  font-family: 'Barlow', sans-serif;
+  font-size: 57px;
+  line-height: 64px;
+  font-weight: 400;
+  letter-spacing: -0.25px;
+}
+
+.display-medium {
+  font-family: 'Barlow', sans-serif;
+  font-size: 45px;
+  line-height: 52px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.display-small {
+  font-family: 'Barlow', sans-serif;
+  font-size: 36px;
+  line-height: 44px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* Headline Styles */
+.headline-large {
+  font-family: 'Barlow', sans-serif;
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.headline-medium {
+  font-family: 'Barlow', sans-serif;
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.headline-small {
+  font-family: 'Barlow', sans-serif;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* Title Styles */
+.title-large {
+  font-family: 'Barlow', sans-serif;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.title-medium {
+  font-family: 'Barlow', sans-serif;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  letter-spacing: 0.15px;
+}
+
+.title-small {
+  font-family: 'Barlow', sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0.1px;
+}
+
+/* Body Styles */
+.body-large {
+  font-family: 'Barlow', sans-serif;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  letter-spacing: 0.5px;
+}
+
+.body-medium {
+  font-family: 'Barlow', sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0.25px;
+}
+
+.body-small {
+  font-family: 'Barlow', sans-serif;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  letter-spacing: 0.4px;
+}
+
+/* Label Styles */
+.label-large {
+  font-family: 'Barlow', sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0.1px;
+}
+
+.label-medium {
+  font-family: 'Barlow', sans-serif;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+}
+
+.label-small {
+  font-family: 'Barlow', sans-serif;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+}
+
+/* Emphasis Variants */
+.display-large-emphasized {
+  font-weight: 500;
+}
+
+.display-medium-emphasized {
+  font-weight: 500;
+}
+
+.display-small-emphasized {
+  font-weight: 500;
+}
+
+.headline-large-emphasized {
+  font-weight: 500;
+}
+
+.headline-medium-emphasized {
+  font-weight: 500;
+}
+
+.headline-small-emphasized {
+  font-weight: 500;
+}
+
+.title-large-emphasized {
+  font-weight: 500;
+}
+
+.title-medium-emphasized {
+  font-weight: 600;
+}
+
+.title-small-emphasized {
+  font-weight: 600;
+}
+
+.body-large-emphasized {
+  font-weight: 500;
+}
+
+.body-medium-emphasized {
+  font-weight: 500;
+}
+
+.body-small-emphasized {
+  font-weight: 500;
+}
+
+.label-large-emphasized {
+  font-weight: 600;
+}
+
+.label-medium-emphasized {
+  font-weight: 600;
+}
+
+.label-small-emphasized {
+  font-weight: 600;
+}
+
+
+
+
+
+

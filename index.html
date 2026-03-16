@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboards Operacionais - Mottu</title>
+    <link rel="stylesheet" href="design-system/colors.css">
+    <link rel="stylesheet" href="design-system/typography.css">
+    <link rel="stylesheet" href="design-system/layout.css">
+    <link rel="stylesheet" href="design-system/components.css">
+    <style>
+        .hero {
+            text-align: center;
+            padding: var(--spacing-3xl) var(--spacing-lg);
+            background: linear-gradient(135deg, var(--ref-color-primary-50) 0%, var(--sys-color-background) 100%);
+            border-radius: var(--border-radius-xl);
+            margin-bottom: var(--spacing-3xl);
+        }
+
+        .hero h1 {
+            margin-bottom: var(--spacing-md);
+        }
+
+        .hero p {
+            color: var(--sys-color-content-secondary);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: var(--spacing-xl);
+            margin-top: var(--spacing-3xl);
+        }
+
+        .dashboard-card {
+            background-color: var(--sys-color-background);
+            border: 1px solid var(--sys-color-outlined-two);
+            border-radius: var(--border-radius-lg);
+            padding: var(--spacing-xl);
+            text-decoration: none;
+            color: inherit;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .dashboard-card:hover {
+            box-shadow: var(--shadow-lg);
+            transform: translateY(-4px);
+            border-color: var(--ref-color-primary-500);
+        }
+
+        .dashboard-card-icon {
+            width: 64px;
+            height: 64px;
+            background-color: var(--ref-color-primary-100);
+            border-radius: var(--border-radius-lg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            margin-bottom: var(--spacing-lg);
+        }
+
+        .dashboard-card h2 {
+            margin-bottom: var(--spacing-sm);
+        }
+
+        .dashboard-card p {
+            color: var(--sys-color-content-secondary);
+            margin-top: var(--spacing-sm);
+        }
+
+        .dashboard-card-features {
+            margin-top: var(--spacing-md);
+            padding-top: var(--spacing-md);
+            border-top: 1px solid var(--sys-color-outlined-two);
+        }
+
+        .dashboard-card-features ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .dashboard-card-features li {
+            font-size: 12px;
+            color: var(--sys-color-content-secondary);
+            padding: var(--spacing-xs) 0;
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-xs);
+        }
+
+        .dashboard-card-features li:before {
+            content: "✓";
+            color: var(--ref-color-primary-500);
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="hero">
+            <h1 class="display-small">Dashboards Operacionais</h1>
+            <p class="body-large">
+                Monitoramento em tempo real da operação de rua. 
+                Visualize serviços, filiais, prestadores e clusters com KPIs essenciais para tomada de decisão.
+            </p>
+        </div>
+
+        <div class="dashboard-grid">
+            <a href="dashboard-servicos.html" class="dashboard-card">
+                <div class="dashboard-card-icon">📋</div>
+                <h2 class="headline-small">Painel de Serviços</h2>
+                <p class="body-medium">
+                    O principal pareto da operação. Veja quais serviços vão estourar primeiro e quem precisa de ação imediata.
+                </p>
+                <div class="dashboard-card-features">
+                    <ul>
+                        <li>SLA regressivo em tempo real</li>
+                        <li>Top 10 serviços por criticidade</li>
+                        <li>Filtros rápidos (críticos, atraso, sem prestador)</li>
+                        <li>Indicadores de risco e distâncias</li>
+                    </ul>
+                </div>
+            </a>
+
+            <a href="dashboard-filiais.html" class="dashboard-card">
+                <div class="dashboard-card-icon">🏢</div>
+                <h2 class="headline-small">Painel de Filiais</h2>
+                <p class="body-medium">
+                    Saúde operacional micro por filial. Compare rapidamente e identifique onde estão os buracos da operação.
+                </p>
+                <div class="dashboard-card-features">
+                    <ul>
+                        <li>KPIs por filial (SLA, capacidade, críticos)</li>
+                        <li>Top 5 filiais mais críticas</li>
+                        <li>Sinais vitais (recolhimento, pátio, inadimplência)</li>
+                        <li>Drill-down com serviços e prestadores</li>
+                    </ul>
+                </div>
+            </a>
+
+            <a href="dashboard-prestadores.html" class="dashboard-card">
+                <div class="dashboard-card-icon">👥</div>
+                <h2 class="headline-small">Painel de Prestadores</h2>
+                <p class="body-medium">
+                    Saúde de campo. Veja quem está causando gargalo, superperformando ou sumido.
+                </p>
+                <div class="dashboard-card-features">
+                    <ul>
+                        <li>Status em tempo real (online, offline, parado)</li>
+                        <li>Top 10 prestadores com mais risco</li>
+                        <li>Métricas de performance (tempo parado, aceites, deslocamento)</li>
+                        <li>Ações rápidas (encaminhar, reatrelar, notificar)</li>
+                    </ul>
+                </div>
+            </a>
+
+            <a href="dashboard-clusters.html" class="dashboard-card">
+                <div class="dashboard-card-icon">🗺️</div>
+                <h2 class="headline-small">Painel de Clusters</h2>
+                <p class="body-medium">
+                    Visão macro regional. Ideal para supervisores regionais e diretoria.
+                </p>
+                <div class="dashboard-card-features">
+                    <ul>
+                        <li>KPIs agregados por cluster</li>
+                        <li>Capacidade real vs demanda</li>
+                        <li>Top filiais críticas por cluster</li>
+                        <li>Ações de rebalanceamento</li>
+                    </ul>
+                </div>
+            </a>
+        </div>
+    </div>
+</body>
+</html>
+
+
+
+
+
+

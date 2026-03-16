@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Filiais - Mottu</title>
+    <link rel="stylesheet" href="design-system/colors.css">
+    <link rel="stylesheet" href="design-system/typography.css">
+    <link rel="stylesheet" href="design-system/layout.css">
+    <link rel="stylesheet" href="design-system/components.css">
+    <style>
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--spacing-xl);
+        }
+
+        .filial-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: var(--spacing-lg);
+            margin-bottom: var(--spacing-xl);
+        }
+
+        .filial-card {
+            background-color: var(--sys-color-background);
+            border: 1px solid var(--sys-color-outlined-two);
+            border-left: 4px solid var(--ref-color-neutral-400);
+            border-radius: var(--border-radius-lg);
+            padding: var(--spacing-lg);
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .filial-card:hover {
+            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
+        }
+
+        .filial-card.critical {
+            border-left-color: var(--ref-color-erro-500);
+            background-color: var(--ref-color-erro-50);
+        }
+
+        .filial-card.warning {
+            border-left-color: var(--ref-color-attention-500);
+            background-color: var(--ref-color-attention-50);
+        }
+
+        .filial-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: var(--spacing-md);
+        }
+
+        .filial-kpis {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: var(--spacing-sm);
+            margin-top: var(--spacing-md);
+        }
+
+        @media (max-width: 1200px) {
+            .filial-kpis {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .sinais-vitais {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--spacing-xs);
+            margin-top: var(--spacing-md);
+            padding: var(--spacing-sm);
+            background-color: var(--sys-color-surface-neutral);
+            border-radius: var(--border-radius-md);
+        }
+
+        .sinal-vital {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-xs);
+            font-size: 12px;
+        }
+
+        .sinal-vital-icon {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--ref-color-erro-500);
+        }
+
+        .sinal-vital-icon.warning {
+            background-color: var(--ref-color-attention-500);
+        }
+
+        .sinal-vital-icon.ok {
+            background-color: var(--ref-color-primary-500);
+        }
+
+        .filial-kpi {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .filial-kpi-value {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--sys-color-content-primary);
+        }
+
+        .filial-kpi-label {
+            font-size: 11px;
+            color: var(--sys-color-content-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .filial-alerts {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--spacing-xs);
+            margin-top: var(--spacing-sm);
+        }
+
+        .pareto-filiais {
+            background-color: var(--sys-color-surface-neutral);
+            border-radius: var(--border-radius-lg);
+            padding: var(--spacing-lg);
+            margin-bottom: var(--spacing-xl);
+        }
+
+        .pareto-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: var(--spacing-sm) var(--spacing-md);
+            background-color: var(--sys-color-background);
+            border-radius: var(--border-radius-md);
+            border-left: 4px solid var(--ref-color-erro-500);
+            margin-bottom: var(--spacing-xs);
+        }
+
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="dashboard-header">
+            <div>
+                <h1 class="headline-large">Painel de Filiais</h1>
+                <p class="body-medium" style="color: var(--sys-color-content-secondary); margin-top: var(--spacing-xs);">
+                    Saúde operacional por filial
+                </p>
+            </div>
+            <a href="index.html" class="btn btn-secondary">Voltar</a>
+        </div>
+
+        <!-- Grid de Filiais -->
+        <div class="filial-grid" id="filial-grid"></div>
+    </div>
+
+    <!-- Modal Drill-down -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="title-large" id="modal-title">Detalhes da Filial</h2>
+                <button class="modal-close" onclick="fecharModal()">&times;</button>
+            </div>
+            <div id="modal-content"></div>
+        </div>
+    </div>
+
+    <script src="assets/data.js"></script>
+    <script>
+        // Funções auxiliares
+        function obterStatusBadgeClass(status) {
+            const classes = {
+                'critico': 'badge-critical',
+                'nao-encaminhado': 'badge-warning',
+                'nao-aceito': 'badge-warning',
+                'em-andamento': 'badge-info',
+                'parado': 'badge-attention',
+                'em-rota': 'badge-info',
+                'em-atendimento': 'badge-info',
+                'em-casa': 'badge-warning'
+            };
+            return classes[status] || 'badge-neutral';
+        }
+
+        function obterStatusTexto(status) {
+            const textos = {
+                'critico': 'Crítico',
+                'nao-encaminhado': 'Não Encaminhado',
+                'nao-aceito': 'Não Aceito',
+                'em-andamento': 'Em Andamento',
+                'parado': 'Parado',
+                'em-rota': 'Em Rota',
+                'em-atendimento': 'Em Atendimento',
+                'em-casa': 'Em Casa'
+            };
+            return textos[status] || status;
+        }
+
+        // Renderizar Grid de Filiais
+        function renderizarFiliais() {
+            const grid = document.getElementById('filial-grid');
+            grid.innerHTML = '';
+
+            mockData.filiais.forEach(filial => {
+                const card = document.createElement('div');
+                const cardClass = filial.servicosCriticos >= 3 ? 'critical' : filial.servicosCriticos >= 1 ? 'warning' : '';
+                card.className = `filial-card ${cardClass}`;
+                card.onclick = () => abrirModal(filial.id);
+
+                const alerts = [];
+                if (filial.recolhimentoAcumulando) alerts.push('<span class="badge badge-warning">Recolhimento</span>');
+                if (filial.patioCrescendo) alerts.push('<span class="badge badge-warning">Pátio</span>');
+                if (filial.inadimplenciaAlta) alerts.push('<span class="badge badge-warning">Inadimplência</span>');
+                if (filial.fluxoRuaLento) alerts.push('<span class="badge badge-warning">Fluxo Lento</span>');
+                if (filial.prestadoresOffline > 0) alerts.push(`<span class="badge badge-critical">${filial.prestadoresOffline} Offline</span>`);
+                if (filial.servicosSemAlocacao > 0) alerts.push(`<span class="badge badge-critical">${filial.servicosSemAlocacao} Sem Alocação</span>`);
+
+                const slaColor = filial.slaCumprido >= 90 ? 'var(--ref-color-primary-700)' : filial.slaCumprido >= 80 ? 'var(--ref-color-attention-700)' : 'var(--ref-color-erro-700)';
+                const capacidadeColor = filial.capacidadePercent >= 90 ? 'var(--ref-color-primary-700)' : filial.capacidadePercent >= 70 ? 'var(--ref-color-attention-700)' : 'var(--ref-color-erro-700)';
+                const prestadoresAtivos = filial.prestadoresAtivos || filial.capacidadeAtual || 0;
+                const prestadoresIdeal = filial.prestadoresIdeal || filial.capacidadeIdeal || 0;
+
+                card.innerHTML = `
+                    <div class="filial-card-header">
+                        <div>
+                            <h3 class="title-medium">${filial.nome}</h3>
+                            <p class="body-small" style="color: var(--sys-color-content-secondary); margin-top: 2px;">
+                                ${filial.cluster}
+                            </p>
+                        </div>
+                        <div class="badge ${filial.scoreSaude >= 85 ? 'badge-success' : filial.scoreSaude >= 70 ? 'badge-warning' : 'badge-critical'}">
+                            Score: ${filial.scoreSaude}
+                        </div>
+                    </div>
+                    <div class="filial-kpis">
+                        <div class="filial-kpi">
+                            <div class="filial-kpi-value" style="color: var(--ref-color-erro-700);">${filial.servicosCriticos}</div>
+                            <div class="filial-kpi-label">Serviços Críticos</div>
+                        </div>
+                        <div class="filial-kpi">
+                            <div class="filial-kpi-value" style="color: ${slaColor};">${filial.slaCumprido.toFixed(1)}%</div>
+                            <div class="filial-kpi-label">% SLA Cumprido</div>
+                        </div>
+                        <div class="filial-kpi">
+                            <div class="filial-kpi-value" style="color: ${filial.prestadoresOffline > 0 ? 'var(--ref-color-erro-700)' : 'var(--sys-color-content-primary)'};">${filial.prestadoresOffline}</div>
+                            <div class="filial-kpi-label">Prestadores Offline</div>
+                        </div>
+                        <div class="filial-kpi">
+                            <div class="filial-kpi-value" style="color: ${filial.prestadoresEmCasa > 0 ? 'var(--ref-color-attention-700)' : 'var(--sys-color-content-primary)'};">${filial.prestadoresEmCasa}</div>
+                            <div class="filial-kpi-label">Prestadores em Casa</div>
+                        </div>
+                        <div class="filial-kpi">
+                            <div class="filial-kpi-value" style="color: ${filial.prestadoresSemLogin > 0 ? 'var(--ref-color-erro-700)' : 'var(--sys-color-content-primary)'};">${filial.prestadoresSemLogin}</div>
+                            <div class="filial-kpi-label">Prestadores Sem Login</div>
+                        </div>
+                        <div class="filial-kpi">
+                            <div class="filial-kpi-value" style="color: ${filial.servicosSemAlocacao > 0 ? 'var(--ref-color-erro-700)' : 'var(--sys-color-content-primary)'};">${filial.servicosSemAlocacao}</div>
+                            <div class="filial-kpi-label">Serviços Sem Alocação</div>
+                        </div>
+                        <div class="filial-kpi">
+                            <div class="filial-kpi-value">${filial.servicosConcluidosHojePercent}%</div>
+                            <div class="filial-kpi-label">% Concluídos Hoje</div>
+                        </div>
+                        <div class="filial-kpi">
+                            <div class="filial-kpi-value" style="color: ${filial.servicosRiscoAtraso > 0 ? 'var(--ref-color-attention-700)' : 'var(--sys-color-content-primary)'};">${filial.servicosRiscoAtraso}</div>
+                            <div class="filial-kpi-label">Serviços Risco Atraso</div>
+                        </div>
+                        <div class="filial-kpi">
+                            <div class="filial-kpi-value">${filial.prestadoresNaBase || 0}</div>
+                            <div class="filial-kpi-label">Prestadores na Base</div>
+                        </div>
+                        <div class="filial-kpi">
+                            <div class="filial-kpi-value" style="color: ${filial.prestadoresAtrasados > 0 ? 'var(--ref-color-attention-700)' : 'var(--sys-color-content-primary)'};">${filial.prestadoresAtrasados || 0}</div>
+                            <div class="filial-kpi-label">Prestadores Atrasados</div>
+                        </div>
+                        <div class="filial-kpi">
+                            <div class="filial-kpi-value">${filial.servicosInadimplenciaFinalizados || 0}</div>
+                            <div class="filial-kpi-label">Inadimplência Finalizados</div>
+                        </div>
+                        <div class="filial-kpi">
+                            <div class="filial-kpi-value">${filial.servicosApropriacaoFinalizados || 0}</div>
+                            <div class="filial-kpi-label">Apropriação Finalizados</div>
+                        </div>
+                        <div class="filial-kpi">
+                            <div class="filial-kpi-value" style="color: ${(filial.taxaSucessoInadimplencia || 0) >= 80 ? 'var(--ref-color-primary-700)' : (filial.taxaSucessoInadimplencia || 0) >= 70 ? 'var(--ref-color-attention-700)' : 'var(--ref-color-erro-700)'};">${(filial.taxaSucessoInadimplencia || 0).toFixed(1)}%</div>
+                            <div class="filial-kpi-label">Taxa Sucesso Inadimplência</div>
+                        </div>
+                        <div class="filial-kpi">
+                            <div class="filial-kpi-value">${filial.motosPatioRetiradas || 0}</div>
+                            <div class="filial-kpi-label">Motos Pátio Retiradas</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Sinais Vitais -->
+                    <div class="sinais-vitais">
+                        <div class="sinal-vital">
+                            <span class="sinal-vital-icon ${prestadoresAtivos < prestadoresIdeal * 0.8 ? 'warning' : 'ok'}"></span>
+                            <span>${prestadoresAtivos < prestadoresIdeal * 0.8 ? 'Sem prestador ativo suficiente' : 'Prestadores suficientes'}</span>
+                        </div>
+                        ${filial.recolhimentoAcumulando ? '<div class="sinal-vital"><span class="sinal-vital-icon warning"></span><span>Recolhimento acumulando</span></div>' : ''}
+                        ${filial.patioCrescendo ? '<div class="sinal-vital"><span class="sinal-vital-icon warning"></span><span>Pátio crescendo</span></div>' : ''}
+                        ${filial.inadimplenciaAlta ? '<div class="sinal-vital"><span class="sinal-vital-icon warning"></span><span>Alta inadimplência não atendida</span></div>' : ''}
+                        ${filial.fluxoRuaLento ? '<div class="sinal-vital"><span class="sinal-vital-icon warning"></span><span>Fluxo de rua lento</span></div>' : ''}
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // Modal
+        function abrirModal(filialId) {
+            const filial = mockData.filiais.find(f => f.id === filialId);
+            if (!filial) return;
+
+            const servicosFilial = mockData.servicos.filter(s => s.filial === filialId);
+            const prestadoresFilial = mockData.prestadores.filter(p => p.filial === filialId);
+
+            document.getElementById('modal-title').textContent = filial.nome;
+            const modalContent = document.getElementById('modal-content');
+            
+                const slaColor = filial.slaCumprido >= 90 ? 'var(--ref-color-primary-700)' : filial.slaCumprido >= 80 ? 'var(--ref-color-attention-700)' : 'var(--ref-color-erro-700)';
+                const prestadoresAtivos = filial.prestadoresAtivos || 0;
+                const prestadoresIdeal = filial.prestadoresIdeal || 0;
+            
+            modalContent.innerHTML = `
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--spacing-md); margin-bottom: var(--spacing-lg);">
+                    <div class="kpi-card">
+                        <div class="kpi-value" style="color: ${slaColor};">${filial.slaCumprido.toFixed(1)}%</div>
+                        <div class="kpi-label">% SLA Cumprido</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-value" style="color: var(--ref-color-erro-700);">${filial.servicosCriticos}</div>
+                        <div class="kpi-label">Serviços Críticos</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-value">${prestadoresAtivos}/${prestadoresIdeal}</div>
+                        <div class="kpi-label">Prestadores (Ativos/Ideal)</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-value">${filial.prestadoresNaBase || 0}</div>
+                        <div class="kpi-label">Prestadores na Base</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-value" style="color: ${filial.prestadoresAtrasados > 0 ? 'var(--ref-color-attention-700)' : 'var(--sys-color-content-primary)'};">${filial.prestadoresAtrasados || 0}</div>
+                        <div class="kpi-label">Prestadores Atrasados</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-value">${filial.servicosConcluidosHojePercent}%</div>
+                        <div class="kpi-label">% Concluídos Hoje</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-value">${filial.servicosInadimplenciaFinalizados || 0}</div>
+                        <div class="kpi-label">Inadimplência Finalizados</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-value">${filial.servicosApropriacaoFinalizados || 0}</div>
+                        <div class="kpi-label">Apropriação Finalizados</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-value" style="color: ${(filial.taxaSucessoInadimplencia || 0) >= 80 ? 'var(--ref-color-primary-700)' : (filial.taxaSucessoInadimplencia || 0) >= 70 ? 'var(--ref-color-attention-700)' : 'var(--ref-color-erro-700)'};">${(filial.taxaSucessoInadimplencia || 0).toFixed(1)}%</div>
+                        <div class="kpi-label">Taxa Sucesso Inadimplência</div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-value">${filial.motosPatioRetiradas || 0}</div>
+                        <div class="kpi-label">Motos Pátio Retiradas</div>
+                    </div>
+                </div>
+
+                <h3 class="title-medium mb-md">Serviços da Filial (${servicosFilial.length})</h3>
+                <div style="max-height: 300px; overflow-y: auto;">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Tipo</th>
+                                <th>Status</th>
+                                <th>SLA</th>
+                                <th>Prestador</th>
+                                <th>Criticidade</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${servicosFilial.map(s => `
+                                <tr>
+                                    <td>${s.id}</td>
+                                    <td>${s.tipo}</td>
+                                    <td><span class="badge ${obterStatusBadgeClass(s.status)}">${obterStatusTexto(s.status)}</span></td>
+                                    <td>${s.tipo === 'Inadimplência' || s.tipo === 'Pátio' ? '-' : s.slaRestante + 'min'}</td>
+                                    <td>${s.prestadorNome || '<span style="color: var(--ref-color-erro-700);">Sem prestador</span>'}</td>
+                                    <td style="font-weight: 600; color: ${s.criticidade >= 90 ? 'var(--ref-color-erro-700)' : s.criticidade >= 70 ? 'var(--ref-color-attention-700)' : 'var(--sys-color-content-primary)'};">${s.criticidade}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+
+                <h3 class="title-medium mb-md mt-lg">Prestadores da Filial (${prestadoresFilial.length})</h3>
+                <div style="max-height: 300px; overflow-y: auto;">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Nome</th>
+                                <th>Status</th>
+                                <th>Online</th>
+                                <th>Serviços Pendentes</th>
+                                <th>Jornada Restante</th>
+                                <th>Localização</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${prestadoresFilial.map(p => `
+                                <tr>
+                                    <td>${p.nome}</td>
+                                    <td>
+                                        <span class="badge badge-neutral">${p.status}</span>
+                                    </td>
+                                    <td>
+                                        <span class="status-indicator ${p.online ? 'online' : 'offline'}"></span>
+                                        ${p.online ? 'Online' : 'Offline'}
+                                    </td>
+                                    <td>${p.servicosPendentes}</td>
+                                    <td>${p.jornadaRestante.toFixed(1)}h</td>
+                                    <td>${p.status === 'em-casa' ? '<span class="badge badge-warning">Em Casa</span>' : p.status === 'em-rota' ? '<span class="badge badge-info">Em Rota</span>' : p.status === 'em-atendimento' ? '<span class="badge badge-info">Atendimento</span>' : '-'}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div style="margin-top: var(--spacing-lg); display: flex; gap: var(--spacing-sm);">
+                    <button class="btn btn-primary">Acionar Líder</button>
+                    <button class="btn btn-primary">Acionar Supervisor</button>
+                    <button class="btn btn-secondary" onclick="fecharModal()">Fechar</button>
+                </div>
+            `;
+
+            document.getElementById('modal-overlay').classList.add('active');
+        }
+
+        function fecharModal() {
+            document.getElementById('modal-overlay').classList.remove('active');
+        }
+
+        // Fechar modal ao clicar fora
+        document.getElementById('modal-overlay').addEventListener('click', (e) => {
+            if (e.target.id === 'modal-overlay') {
+                fecharModal();
+            }
+        });
+
+        // Inicialização
+        renderizarFiliais();
+    </script>
+</body>
+</html>
+
